@@ -3,9 +3,14 @@
 A private training log: strength workouts with form cues and set-by-set logging, cardio, yoga and sports, body
 weight with a trend and a target plan, templates, several people on one phone, and progress charts. It installs to your phone's home screen and works offline.
 
-**Your data stays on your phone.** There's no account and no server, and nothing is uploaded. Backups are files you
-save yourself, to Files, iCloud Drive, Google Drive or email, and they can be locked with a passphrase
-(AES-256-GCM, encrypted on the phone). To move to a new phone, save a backup on the old one and restore it on the new one.
+**Your data stays on your phone.** No account is needed, and nothing is uploaded unless you turn on **Online backup**.
+Backups are files you save yourself, to Files, iCloud Drive, Google Drive or email, and they can be locked with a
+passphrase (AES-256-GCM, encrypted on the phone). To move to a new phone, save a backup on the old one and restore it on the new one.
+
+**Online backup (opt-in).** Sign in with your email and a 6-digit code; Uplift then backs up everything except photos
+once a day when it's opened, to Supabase (`supabase/schema.sql`: row-level security, one latest backup per account plus
+a history log). On a new phone, sign in with the same email to restore. Setup: `docs/supabase-setup.md`; the project URL
+and publishable key go in `src/cloud.ts` and the URL in `connect-src` in `public/index.html`.
 
 **Stack:** Expo + React Native Web + TypeScript. It's exported as a static web app and hosted on GitHub Pages at
 `/Iron-Log/`. The architecture is the same as [Munshi](../expense-tracker): IndexedDB storage behind one serial
@@ -53,6 +58,7 @@ Once everyone has moved, delete `public/legacy/` and the Firebase project (`iron
 - `src/model.ts`: the data model and every change to it, as pure functions (workouts, planned and ticked sets)
 - `src/workout.tsx`: the live workout's set table (shared with "Edit workout") and the start / finish flow
 - `src/strong.ts`: import from a Strong CSV export
+- `src/cloud.ts`: online backup (Supabase over fetch: email code sign-in, upload, restore, history)
 - `src/body.ts`: weight trend (smoothed), the target plan (steady % per week), BMI, units, weigh-in reminders (.ics)
 - `src/calories.ts`: calorie estimates (MET × kg × hours, Compendium of Physical Activities)
 - `src/yoga.ts`: yoga asanas and pranayama (rounds × hold, or time), with how-to steps

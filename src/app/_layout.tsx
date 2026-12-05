@@ -7,6 +7,7 @@ import { today } from '../model';
 import { confirm, notify, saveFile } from '../io';
 import { Button, Gap, Screen, T } from '../ui';
 import { DialogHost } from '../dialog';
+import { useDailyOnlineBackup } from '../backupActions';
 
 /** Shown if stored data fails validation: never a dead end, never silently overwritten. */
 function Recovery() {
@@ -42,6 +43,7 @@ try {
 function Root() {
   const { ready, log, corrupt } = useStore();
   const { c, dark } = useTheme();
+  useDailyOnlineBackup();
   useEffect(() => {
     document.body.style.backgroundColor = c.bg;
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
@@ -103,6 +105,7 @@ function Root() {
       <Stack.Protected guard={!log}>
         <Stack.Screen name="welcome" />
       </Stack.Protected>
+      <Stack.Screen name="online-backup" />
     </Stack>
     <DialogHost />
     </>

@@ -121,8 +121,8 @@ export interface Favorite { profileId: string; exerciseId: string; at: number }
 export interface Settings {
   theme: Theme; restSecs: number; currentProfileId: string;
   lastBackupAt?: number;
-  /** What the person chose on first run: back up to a file, or keep everything on this device only. */
-  backupChoice?: 'file' | 'local';
+  /** What the person chose: back up to a file, online backup, or keep everything on this device only. */
+  backupChoice?: 'file' | 'local' | 'online';
   /** Units for body weight and measurements (lifts are always kg). */
   units?: { weight: 'kg' | 'lb'; length: 'cm' | 'in' };
   /** A new person who hasn't seen the second onboarding step (starting point and goal) yet. */
@@ -546,6 +546,8 @@ export function workoutStats(v: View, w: Workout) {
 /** Time to back up: a week of changes since the last backup, or 3 workouts and never one (unless you chose device only). */
 export const backupDue = (l: Log, now = Date.now()) =>
   needsBackupNudge(l, now) || (!l.settings.lastBackupAt && l.settings.backupChoice !== 'local' && l.workouts.filter((w) => !w.active).length >= 3);
+/** Online backup today? Yes if there's none yet, or the last one was on an earlier day (phone's local time). */
+export const onlineBackupDue = (lastAt: number | undefined, now = Date.now()) => !lastAt || dayKey(new Date(lastAt)) !== dayKey(new Date(now));
 export function needsBackupNudge(l: Log, now = Date.now(), days = 7): boolean {
   const last = l.settings.lastBackupAt ?? 0;
   const changed = l.workouts.filter((w) => !w.active && w.updatedAt > last);

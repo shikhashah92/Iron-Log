@@ -154,7 +154,7 @@ export function parseBackup(text: string): { log: Log; images: Images } {
       restSecs: Number.isInteger(s.restSecs) && s.restSecs >= 0 && s.restSecs <= 600 ? s.restSecs : 90,
       currentProfileId: pids.has(s.currentProfileId) ? s.currentProfileId : profiles[0].id,
       ...(isTime(s.lastBackupAt) ? { lastBackupAt: s.lastBackupAt } : {}),
-      ...(s.backupChoice === 'file' || s.backupChoice === 'local' ? { backupChoice: s.backupChoice } : {}),
+      ...(s.backupChoice === 'file' || s.backupChoice === 'local' || s.backupChoice === 'online' ? { backupChoice: s.backupChoice } : {}),
       ...(s.setupPending === true ? { setupPending: true as const } : {}),
       ...(isRealDay(s.recapSeen) ? { recapSeen: s.recapSeen } : {}),
       ...(typeof s.newsSeen === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s.newsSeen) ? { newsSeen: s.newsSeen } : {}),

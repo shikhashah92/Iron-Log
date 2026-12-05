@@ -3,7 +3,9 @@ import { Animated, Image, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore, useTheme } from '../store';
+import { router } from 'expo-router';
 import { useBackup } from '../backupActions';
+import { cloudAvailable } from '../cloud';
 import { GOALS, newLog, putProfile, withUnits, type Goal } from '../model';
 import { startTour } from '../tour';
 import { isAndroid, isIOS, isStandalone, useInstall } from '../pwa';
@@ -122,10 +124,11 @@ export default function Welcome() {
             <Gap h={space.xl} />
             <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', backgroundColor: c.accentSoft, borderRadius: radius.md, padding: space.md }}>
               <Ionicons name="lock-closed-outline" size={20} color={c.accent} style={{ marginTop: 1 }} />
-              <T v="small" style={{ flex: 1, color: c.text }}>Only on this phone. No account, no sync, no servers: your details and workouts are never sent anywhere, not even to us.</T>
+              <T v="small" style={{ flex: 1, color: c.text }}>Only on this phone. No account needed: nothing is uploaded unless you turn on Online backup later.</T>
             </View>
             <Gap h={space.lg} />
             <Button title="Restore from a backup" kind="ghost" onPress={restore} style={{ alignSelf: 'center' }} />
+            {cloudAvailable ? <Button title="Restore from online backup" kind="ghost" onPress={() => router.push('/online-backup')} style={{ alignSelf: 'center' }} /> : null}
           </>
         )}
 

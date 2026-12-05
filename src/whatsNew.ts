@@ -6,6 +6,9 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-05', title: 'Backed up while you sleep', changes: [
+    { kind: 'new', icon: 'cloud-outline', title: 'Online backup (optional)', text: 'Turn it on in Settings with your email and a 6-digit code. Uplift then backs up once a day when you open it. On a new phone, sign in to restore. Photos stay on your phone.' },
+  ] },
   { date: '2026-11-27', title: 'Take a breather', changes: [
     { kind: 'new', icon: 'pause-outline', title: 'Pause a workout', text: 'Started a workout but not training yet? Tap Pause by the clock. Resume when you begin, and the wait won’t count.' },
     { kind: 'fixed', icon: 'cellular-outline', title: 'Opens after an update, even on a weak signal', text: 'Right after an update, Uplift could sit on its logo at the gym. It now keeps using the version it has until the new one is fully downloaded.' },
