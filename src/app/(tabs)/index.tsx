@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useLog, useTheme } from '../../store';
 import { useWorkoutFlow } from '../../workout';
 import { useBackup } from '../../backupActions';
+import { cloudAvailable, useCloud } from '../../cloud';
 import { duration, elapsed, fmtDur, fmtKg, fmtVolume, putProfile, putWorkout, startWorkout, upNext, viewOf, getEx, longDate, needsBackupNudge, plural, recentExIds, today, weekRecap, weekStart, weekStats, workoutStats } from '../../model';
 import { fmtWeight, trendOf, weighInDue } from '../../body';
 import { workoutCalories } from '../../calories';
@@ -20,6 +21,9 @@ export default function Home() {
   const { log, v, saveError } = useLog();
   const { c } = useTheme();
   const backup = useBackup();
+  const cloud = useCloud();
+  // Online backup keeps failing (offline, server error): say so after a day without one, not on every hiccup.
+  const cloudFailed = cloud?.lastError && cloud.lastError.at - (cloud.lastAt ?? 0) > 86400_000 ? cloud.lastError : null;
   const iso = today();
   const week = weekStats(v, iso);
   const todays = v.workouts.filter((w) => w.date === iso && !w.active).reverse();
@@ -85,9 +89,14 @@ export default function Home() {
             </View>
             <View style={{ flexDirection: 'row', gap: space.sm, justifyContent: 'flex-end' }}>
               <Button title="Device only" kind="ghost" onPress={backup.chooseLocal} style={{ minHeight: 40, paddingHorizontal: space.md }} />
+              {cloudAvailable ? <Button title="Online" kind="secondary" onPress={() => router.push('/online-backup')} style={{ minHeight: 40, paddingHorizontal: space.md }} /> : null}
               <Button title="Save backup" kind="secondary" onPress={backup.exportLocked} style={{ minHeight: 40, paddingHorizontal: space.md }} />
             </View>
           </Card>
+        ) : cloudAvailable && log.settings.backupChoice === 'online' && cloud === null ? (
+          <><Banner text="You’re signed out of online backup, so it isn’t running." action="Sign in" onPress={() => router.push('/online-backup')} /><Gap h={space.md} /></>
+        ) : cloudFailed ? (
+          <><Banner text={`Online backup hasn’t worked for a day: ${cloudFailed.message}`} action="Open" onPress={() => router.push('/online-backup')} /><Gap h={space.md} /></>
         ) : needsBackupNudge(log) ? (
           <><Banner text="It’s been a week since your last backup." action="Back up" onPress={backup.exportLocked} /><Gap h={space.md} /></>
         ) : null}

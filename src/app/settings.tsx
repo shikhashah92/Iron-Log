@@ -6,6 +6,7 @@ import { dayKey, num, plural, putProfile, withUnits, type Settings as S, type Th
 import { googleCalendarURL, reminderFile, reminderICS, reminderStart, type WeighEvery } from '../body';
 import { useLog, useTheme } from '../store';
 import { useBackup } from '../backupActions';
+import { cloudAvailable, useCloud } from '../cloud';
 import { defaultStep } from '../fun';
 import { clearSnapshots } from '../safety';
 import { confirm, menu, notify, saveFile } from '../io';
@@ -48,6 +49,7 @@ export default function Settings() {
   const { c } = useTheme();
   const s = log.settings;
   const backup = useBackup();
+  const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
   const icon = (name: keyof typeof Ionicons.glyphMap, color = c.accent) => (
@@ -64,7 +66,7 @@ export default function Settings() {
     window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Uplift feedback')}&body=${encodeURIComponent(body)}`;
   }
   async function eraseAll() {
-    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.`, 'Erase', true))) return;
+    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.${cloud ? ' It also signs out of online backup; your online backup is kept.' : ''}`, 'Erase', true))) return;
     try {
       await erase();
     } catch (e) {
@@ -95,9 +97,10 @@ export default function Settings() {
     if (pick === 0) backup.importFromStrong();
     else if (pick === 1) window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Moving my workouts to Uplift')}`;
   }
-  const privacy = () => notify('Everything stays on this phone',
-    'Uplift has no account and no server. Your details, workouts, weigh-ins and photos are saved only in this browser on this device. Nothing is synced or uploaded, and there are no ads, analytics or trackers, so nobody else (us included) can see your data.\n\n'
-    + 'It only leaves the phone when you choose to: a backup file you save, a CSV you export, or an email you send us. Locked backups are encrypted with your passphrase. Clearing this browser’s site data deletes it, so keep a backup.');
+  const privacy = () => notify('Your data stays on this phone',
+    'Your details, workouts, weigh-ins and photos are saved in this browser on this device. Nothing is uploaded unless you turn on Online backup, and there are no ads, analytics or trackers.\n\n'
+    + 'It only leaves the phone when you choose to: a backup file you save, a CSV you export, an email you send us, or Online backup. Locked backup files are encrypted with your passphrase.\n\n'
+    + 'Online backup sends everything except photos to our server, tied to your email. It isn’t locked with a passphrase: your sign-in protects it, and you can delete it any time. Clearing this browser’s site data deletes what’s on the phone, so keep a backup.');
   const label = (t: string) => <T v="label" style={{ marginTop: space.lg, marginBottom: space.sm }}>{t}</T>;
   const card = { paddingHorizontal: space.lg };
 
@@ -126,7 +129,9 @@ export default function Settings() {
       </Card>
       {label('Your data')}
       <Card pad={false} style={card}>
-        <Row left={icon('shield-checkmark-outline')} title="Back up now" subtitle={`A locked file, encrypted with your passphrase. Last backup: ${ago(s.lastBackupAt)}`} right={chevron} onPress={backup.exportLocked} />
+        {cloudAvailable ? <Row left={icon('cloud-outline')} title="Online backup" right={chevron} onPress={() => router.push('/online-backup')}
+          subtitle={cloud ? `On · last backup ${ago(cloud.lastAt).toLowerCase()}` : 'Off · a daily backup tied to your email (no photos)'} /> : null}
+        <Row left={icon('shield-checkmark-outline')} title={cloud ? 'Save a backup file' : 'Back up now'} subtitle={cloud ? 'A locked file, encrypted with your passphrase' : `A locked file, encrypted with your passphrase. Last backup: ${ago(s.lastBackupAt)}`} right={chevron} onPress={backup.exportLocked} />
         <Row left={icon('cloud-download-outline')} title="Restore from a backup" subtitle="Replace what’s here with a backup file" right={chevron} onPress={backup.restore} />
         <Row left={icon('time-outline')} title="Undo history" subtitle="Go back to an earlier version (last 10)" right={chevron} onPress={() => router.push('/undo')} />
         <Row left={icon('ellipsis-horizontal')} title="More options" subtitle="Unlocked backup, check a file, spreadsheet export" right={chevron} onPress={moreBackup} last />
@@ -136,7 +141,8 @@ export default function Settings() {
         <Row left={icon('swap-horizontal-outline')} title="Move from another app" subtitle="Import from Strong, or we’ll help with anything else" right={chevron} onPress={moveIn} last />
       </Card>
       <T v="small" style={{ lineHeight: 20, marginTop: space.sm }}>
-        Your data lives only on this device{s.backupChoice === 'local' ? ', and you chose not to keep a copy elsewhere' : ''}. To use another phone, back up here and restore there.
+        {cloud ? `Backed up online once a day as ${cloud.email}. To use another phone, sign in there with the same email.`
+          : `Your data lives only on this device${s.backupChoice === 'local' ? ', and you chose not to keep a copy elsewhere' : ''}. To use another phone, back up here and restore there.`}
       </T>
       {label('App')}
       <Card style={{ gap: space.sm }}>
@@ -154,7 +160,7 @@ export default function Settings() {
       <Card pad={false} style={card}>
         <Row left={icon('sparkles-outline')} title="What’s new" subtitle="Every change to Uplift, newest first" right={chevron} onPress={() => router.push('/whats-new')} />
         <Row left={icon('map-outline')} title="App tour" subtitle="A quick walk through each screen" right={chevron} onPress={() => { goBack(); startTour(); }} />
-        <Row left={icon('lock-closed-outline')} title="Privacy" subtitle="Everything stays on this phone" right={chevron} onPress={privacy} />
+        <Row left={icon('lock-closed-outline')} title="Privacy" subtitle={cloud ? 'What stays on this phone, and what’s backed up' : 'Everything stays on this phone'} right={chevron} onPress={privacy} />
         <Row left={icon('mail-outline')} title="Contact support" subtitle={`Questions, bugs or ideas: ${SUPPORT_EMAIL}`} right={chevron} onPress={contact} last />
       </Card>
       <Gap />
@@ -162,7 +168,7 @@ export default function Settings() {
         <Row left={icon('trash-outline', c.danger)} title="Erase all data" subtitle="Clear everything here (you can undo it from Undo history)" onPress={eraseAll} last />
       </Card>
       <Gap />
-      <T v="small" center>Uplift {Constants.expoConfig?.version ?? ''} · No account · No ads, no tracking</T>
+      <T v="small" center>Uplift {Constants.expoConfig?.version ?? ''} · {cloud ? 'Online backup on' : 'No account'} · No ads, no tracking</T>
       <Gap h={space.sm} />
       <T v="small" center style={{ fontSize: 12, lineHeight: 18 }}>
         Exercise illustrations from Workout Guide by Bryl Lim, based on Everkinetic, used under CC BY-SA 4.0.

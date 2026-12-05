@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   ACTIVITY_GROUPS, addDays, fmtDur, addExercises, addProfile, ageOn, addSetTo, clock, pace, parseClock, setTime, topLoad, delProfile, delSetFrom, differsFromTemplate, estOneRM, finishWorkout, fmtSet, getEx, moveExercise,
   delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
-  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, type Log, type Workout,
+  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, onlineBackupDue, type Log, type Workout,
 } from '../src/model.ts';
 import { csvCell, parseBackup, serialize, toBackupJSON, toCSV } from '../src/backup.ts';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from '../src/crypto.ts';
@@ -1095,4 +1095,22 @@ test('pause: the clock stands still, resume moves the start on, a paused workout
   assert.equal(r.pausedAt, undefined);
   assert.equal(r.startedAt, at(D2) + 20 * 60_000, 'resumed after 20 minutes paused');
   assert.equal(elapsed(r, at(D2) + 22 * 60_000), 2 * 60_000);
+});
+
+test('online backup: everything but photos, due once per local day, CSP allows the server', () => {
+  const l = { ...sample(), settings: { ...sample().settings, backupChoice: 'online' as const } };
+  const payload = JSON.parse(toBackupJSON(l, {}));
+  assert.deepEqual(payload.images, {});
+  const back = parseBackup(toBackupJSON(l, {}));
+  assert.equal(back.log.workouts.length, l.workouts.length);
+  assert.equal(back.log.settings.backupChoice, 'online');
+
+  assert.equal(onlineBackupDue(undefined), true);
+  const morning = at(D1, '08:00');
+  assert.equal(onlineBackupDue(morning, at(D1, '23:30')), false);
+  assert.equal(onlineBackupDue(at(D1, '23:30'), at(addDays(D1, 1), '00:10')), true);
+
+  // A Supabase URL in the app without it in connect-src means every backup is blocked by the browser.
+  const url = /SUPABASE_URL = '([^']*)'/.exec(readFileSync('src/cloud.ts', 'utf8'))![1];
+  if (url) assert.match(readFileSync('public/index.html', 'utf8'), new RegExp(`connect-src[^;]*${url.replace(/[.]/g, '\\.')}`));
 });

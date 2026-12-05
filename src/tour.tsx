@@ -11,7 +11,7 @@ import { radius, space } from './theme';
 type Step = { tab: number; icon: keyof typeof Ionicons.glyphMap; title: string; body: string };
 const TAB_PATHS = ['/', '/workout', '/history', '/me'] as const;
 export const STEPS: Step[] = [
-  { tab: 0, icon: 'lock-closed-outline', title: 'Welcome to Uplift', body: 'A quick look around. Everything you log stays on this phone: no account, no sync, nothing uploaded.' },
+  { tab: 0, icon: 'lock-closed-outline', title: 'Welcome to Uplift', body: 'A quick look around. Everything you log stays on this phone. Nothing is uploaded unless you turn on Online backup in Settings.' },
   { tab: 0, icon: 'home-outline', title: 'Home', body: 'Today at a glance: start your next workout in one tap, see this week’s numbers, and get a nudge when a weigh-in or a backup is due.' },
   { tab: 1, icon: 'barbell-outline', title: 'Train', body: 'Templates, plans and quick starts, plus the exercise library with drawings and how-to steps. During a workout this tab is its clock: tap it to jump back.' },
   { tab: 2, icon: 'stats-chart-outline', title: 'History', body: 'Every workout with its time and estimated calories, and each exercise’s progress over time. Edit, delete, or save one as a template.' },

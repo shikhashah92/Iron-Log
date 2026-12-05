@@ -1,12 +1,13 @@
 // Backups the person saves themselves (Files, iCloud Drive, Google Drive, email): shared by Home, Settings and Welcome.
-// Nothing is ever uploaded by Uplift; the file goes wherever the share sheet sends it.
-import { useState } from 'react';
+// Files go wherever the share sheet sends them. Online backup (opt-in, see cloud.ts) is the only upload, and never photos.
+import { useEffect, useRef, useState } from 'react';
+import { cloudAvailable, uploadBackup, useCloud } from './cloud';
 import { parseBackup, toBackupJSON, toCSV } from './backup';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, ITERATIONS, newSalt } from './crypto';
 import { PassphraseModal } from './components';
 import { choose, confirm, notify, pickTextFile, saveFile } from './io';
 import { BUILT_IN } from './exercises';
-import { dayKey, fmtKg, longDate, plural, today, viewOf, type Images, type Log } from './model';
+import { dayKey, fmtKg, longDate, onlineBackupDue, plural, today, viewOf, type Images, type Log } from './model';
 import { importStrong, strongHeaderUnit } from './strong';
 import { useStore } from './store';
 import { forgetUnreadable, unreadableCopies, type Unreadable } from './safety';
@@ -14,6 +15,33 @@ import { forgetUnreadable, unreadableCopies, type Unreadable } from './safety';
 type Pending = { mode: 'set' | 'enter'; onSubmit: (pass: string) => Promise<void> } | null;
 
 type Replace = (next: { log: Log }, reason?: string) => Promise<void>;
+type Update = (fn: (l: Log) => Log) => void;
+
+/** Online backup: everything except photos. Counts as a backup, so the weekly nudge stays quiet. */
+export async function backupOnline(log: Log, update: Update) {
+  await uploadBackup(toBackupJSON(log, {}));
+  update((l) => ({ ...l, settings: { ...l.settings, lastBackupAt: Date.now(), backupChoice: 'online' } }));
+}
+
+/** Signed in: back up once a day, the first time the app is opened or brought back that day. Never mid-workout. */
+export function useDailyOnlineBackup() {
+  const { log, update } = useStore();
+  const cloud = useCloud();
+  const busy = useRef(false);
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const f = () => { if (document.visibilityState === 'visible') setTick((t) => t + 1); };
+    document.addEventListener('visibilitychange', f);
+    return () => document.removeEventListener('visibilitychange', f);
+  }, []);
+  useEffect(() => {
+    if (!cloudAvailable || !log || !cloud || cloud.setup || busy.current || !onlineBackupDue(cloud.lastAt)) return;
+    if (log.workouts.some((w) => w.active)) return; // after the workout ends
+    if (cloud.lastError && Date.now() - cloud.lastError.at < 10 * 60_000) return; // just failed: try again on a later open
+    busy.current = true;
+    backupOnline(log, update).catch(() => {}).finally(() => { busy.current = false; }); // failures show on Home
+  }, [log, cloud, tick, update]);
+}
 /** Swap in data "Start fresh" set aside. What's on the phone now goes to Undo history first. */
 export async function bringBack(u: Unreadable, replace: Replace) {
   try {

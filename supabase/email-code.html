@@ -1,0 +1,28 @@
+<!-- Uplift sign-in code email. Paste into Supabase → Authentication → Emails → "Magic link or OTP" AND "Confirm sign up" (Source view).
+     Subject for both: Your Uplift code: {{ .Token }}
+     Colours from src/theme.ts (light). Inline styles + tables because email clients strip <style>. -->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F7F7F5;padding:32px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+  <tr><td align="center">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:440px;background:#FFFFFF;border:1px solid #EEEEEB;border-radius:20px;overflow:hidden;">
+      <tr><td style="height:6px;background:#16E29A;font-size:0;line-height:0;">&nbsp;</td></tr>
+      <tr><td style="padding:28px 28px 8px;">
+        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+          <td style="width:28px;height:28px;background:#1D2125;border-radius:8px;text-align:center;vertical-align:middle;color:#16E29A;font-weight:800;font-size:16px;line-height:28px;">↑</td>
+          <td style="padding-left:10px;font-size:18px;font-weight:800;color:#1D2125;letter-spacing:-0.2px;">Uplift</td>
+        </tr></table>
+      </td></tr>
+      <tr><td style="padding:16px 28px 0;">
+        <h1 style="margin:0;font-size:22px;line-height:28px;font-weight:700;color:#1D2125;">Your sign-in code</h1>
+        <p style="margin:8px 0 0;font-size:15px;line-height:22px;color:#6B7278;">Enter this in Uplift to turn on online backup.</p>
+      </td></tr>
+      <tr><td style="padding:20px 28px;">
+        <div style="background:#E8FCF4;border-radius:14px;padding:18px 0;text-align:center;font-family:'SF Mono',Menlo,Consolas,monospace;font-size:34px;font-weight:700;letter-spacing:10px;color:#1D2125;">{{ .Token }}</div>
+        <p style="margin:12px 0 0;font-size:13px;line-height:18px;color:#087F56;text-align:center;font-weight:600;">Expires in 10 minutes</p>
+      </td></tr>
+      <tr><td style="padding:0 28px 28px;">
+        <p style="margin:0;padding-top:16px;border-top:1px solid #EEEEEB;font-size:13px;line-height:19px;color:#6B7278;">Didn't ask for this? Ignore this email. Nobody can sign in without the code.</p>
+      </td></tr>
+    </table>
+    <p style="margin:16px 0 0;font-size:12px;color:#A9AEB3;">Uplift · your workouts, backed up</p>
+  </td></tr>
+</table>
