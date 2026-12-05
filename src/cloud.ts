@@ -41,6 +41,7 @@ export function useCloud(): Cloud | null | undefined {
 }
 
 export class SignedOut extends Error {}
+class HttpError extends Error { constructor(message: string, readonly status: number) { super(message); } }
 
 async function call<T>(path: string, init: { method?: string; body?: string; token?: string } = {}): Promise<T> {
   let res: Response;
@@ -57,8 +58,12 @@ async function call<T>(path: string, init: { method?: string; body?: string; tok
   let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!res.ok) {
-    if (res.status === 401 && init.token) throw new SignedOut('Signed out. Sign in again to keep backing up.');
-    throw new Error(body?.msg ?? body?.message ?? body?.error_description ?? `Server error (${res.status}).`);
+    if (res.status === 401 && init.token) {
+      // The server no longer accepts this sign-in: stop here, or the daily backup would retry on every change.
+      if (state?.access === init.token) await set(null);
+      throw new SignedOut('Signed out. Sign in again to keep backing up.');
+    }
+    throw new HttpError(body?.msg ?? body?.message ?? body?.error_description ?? `Server error (${res.status}).`, res.status);
   }
   return body as T;
 }
@@ -80,15 +85,19 @@ async function token(): Promise<string> {
   const s = await loadCloud();
   if (!s) throw new SignedOut('Not signed in.');
   if (s.expiresAt - 60_000 > Date.now()) return s.access;
+  let t: Tokens;
   try {
-    const t = await call<Tokens>('/auth/v1/token?grant_type=refresh_token', { body: JSON.stringify({ refresh_token: s.refresh }) });
-    await set(fromTokens(s.email, t, state));
-    return t.access_token;
+    t = await call<Tokens>('/auth/v1/token?grant_type=refresh_token', { body: JSON.stringify({ refresh_token: s.refresh }) });
   } catch (e) {
-    if ((e as Error).message.startsWith('No connection')) throw e;
-    await set(null);
+    // Only a refusal means signed out. An outage, rate limit or lost connection keeps the sign-in for a later try.
+    if (!(e instanceof HttpError && (e.status === 400 || e.status === 401))) throw e;
+    if (state?.refresh === s.refresh) await set(null);
     throw new SignedOut('Signed out. Sign in again to keep backing up.');
   }
+  // Signed out (or deleted) while this was on its way: don't sign back in.
+  if (state?.refresh !== s.refresh) throw new SignedOut('Signed out.');
+  await set(fromTokens(s.email, t, state));
+  return t.access_token;
 }
 
 /** Upload a backup (toBackupJSON with no photos). Records success or failure on this phone. */
@@ -132,12 +141,12 @@ export async function deleteOnlineBackup() {
     await set(prev ?? null); // nothing was deleted: stay signed in
     throw e;
   }
-  call('/auth/v1/logout', { body: '{}', token: t }).catch(() => {});
+  call('/auth/v1/logout?scope=local', { body: '{}', token: t }).catch(() => {});
 }
 
 /** Stop backing up on this phone. The online copy stays. */
 export async function signOut() {
   const s = state;
   await set(null);
-  if (s) call('/auth/v1/logout', { body: '{}', token: s.access }).catch(() => {}); // best effort; the tokens are gone from here either way
+  if (s) call('/auth/v1/logout?scope=local', { body: '{}', token: s.access }).catch(() => {}); // best effort; the tokens are gone from here either way
 }

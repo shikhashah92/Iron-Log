@@ -66,7 +66,7 @@ export default function Settings() {
     window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Uplift feedback')}&body=${encodeURIComponent(body)}`;
   }
   async function eraseAll() {
-    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.`, 'Erase', true))) return;
+    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.${cloud ? ' It also signs out of online backup; your online backup is kept.' : ''}`, 'Erase', true))) return;
     try {
       await erase();
     } catch (e) {

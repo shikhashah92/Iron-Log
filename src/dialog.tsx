@@ -38,6 +38,9 @@ export const menuDialog = (title: string, options: { label: string; destructive?
   open<number | null>({ title, ok: '', cancel: 'Cancel', options });
 /** Two answers: resolves true for `a`, false for `b` (closing the dialog counts as `b`). */
 export const chooseDialog = (title: string, message: string, a: string, b: string) => open<boolean>({ title, message, ok: a, cancel: b });
+/** Several answers plus Cancel: resolves to the chosen index, or null if cancelled or closed (Escape, Android back). */
+export const pickDialog = (title: string, message: string, options: string[]) =>
+  open<number | null>({ title, message, ok: '', cancel: 'Cancel', options: options.map((label) => ({ label })) });
 export const noticeDialog = (title: string, message?: string) => open<boolean>({ title, message, ok: 'OK' }).then(() => {});
 /** Resolves to the trimmed text, or null if cancelled or left empty. */
 export const askDialog = (title: string, value = '', placeholder?: string) =>

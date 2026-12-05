@@ -9,7 +9,8 @@ import { backupHistory, cloudAvailable, deleteOnlineBackup, finishSetup, latestB
 import { dayKey, longDate, plural, type Log } from '../model';
 import { useStore, useTheme } from '../store';
 import { goBack } from '../components';
-import { choose, confirm, notify } from '../io';
+import { confirm, notify } from '../io';
+import { pickDialog } from '../dialog';
 import { Button, Card, Field, Gap, Header, IconButton, Row, Screen, T } from '../ui';
 import { space } from '../theme';
 
@@ -43,31 +44,33 @@ export default function OnlineBackup() {
     notify('Backed up', `${workouts(log)} saved online.`);
   }, 'Backup didn’t work');
 
-  /** After signing in: restore, keep this phone's data, or make the first backup. */
-  async function afterSignIn() {
+  /** After signing in: restore, keep this phone's data, or make the first backup. False if the person backed out of choosing. */
+  async function afterSignIn(): Promise<boolean> {
     const remote = await latestBackup();
     if (!remote) {
       if (log) { await backupOnline(log, update); notify('Online backup is on', `${workouts(log)} backed up. Uplift backs up once a day when you open it.`); }
       else notify('Signed in', 'There’s no online backup for this email yet. Set up Uplift, and it’ll back up from then on.');
-      return;
+      return true;
     }
     const next = parseBackup(remote.text).log;
     if (!log) {
       await start({ log: next, images: {} });
       notify('Restored', `${workouts(next)} from your online backup of ${when(remote.at)}.`);
       router.replace('/');
-      return;
+      return true;
     }
-    const online = await choose('You already have an online backup',
+    const pick = await pickDialog('You already have an online backup',
       `Online, saved ${when(remote.at)}: ${workouts(next)}. On this phone: ${workouts(log)}. Which do you want to keep?`,
-      'Use online backup', 'Keep this phone’s data');
-    if (online) {
+      ['Use online backup', 'Keep this phone’s data (replaces the online copy)']);
+    if (pick === null) return false; // closed or cancelled: change nothing
+    if (pick === 0) {
       await replace({ log: next }, 'Before restoring online backup');
       notify('Restored', `${workouts(next)} on this phone now. What was here before is in Undo history. Photos on this phone were kept.`);
     } else {
       await backupOnline(log, update);
       notify('Online backup is on', `This phone’s ${workouts(log)} replaced the online copy.`);
     }
+    return true;
   }
 
   const send = () => run(async () => { await sendCode(email.trim().toLowerCase()); setSent(true); setCode(''); }, 'Couldn’t send the code');
@@ -75,7 +78,10 @@ export default function OnlineBackup() {
     try { await verifyCode(email.trim().toLowerCase(), code.trim()); }
     catch (e) { throw new Error(/expired|invalid/i.test((e as Error).message) ? 'That code is wrong or has expired. Check it, or send a new one.' : (e as Error).message); }
     // Until the restore-or-keep choice is done, no automatic backup runs. If it fails, sign out rather than leave it half set up.
-    try { await afterSignIn(); await finishSetup(); } catch (e) { await signOut(); throw e; }
+    let done: boolean;
+    try { done = await afterSignIn(); } catch (e) { await signOut(); throw e; }
+    if (!done) { await signOut(); return notify('Nothing changed', 'Neither copy was touched. Sign in again when you’re ready to choose.'); }
+    await finishSetup();
     refresh();
   }, 'Couldn’t sign in');
 
