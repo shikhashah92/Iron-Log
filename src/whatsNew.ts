@@ -6,6 +6,11 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-25', title: 'A bolder Uplift, step one', changes: [
+    { kind: 'better', icon: 'color-palette-outline', title: 'Mint means go', text: 'Mint now marks the next thing to do and your gains. The tab or filter you’ve picked is dark instead, so the main button stands out.' },
+    { kind: 'better', icon: 'text-outline', title: 'Bolder headings and numbers', text: 'Titles, figures and buttons are heavier and quicker to read at a glance. More screens follow in the next updates.' },
+    { kind: 'fixed', icon: 'contrast-outline', title: 'Easier to read', text: 'Planned numbers in a workout, grey text and red buttons are darker, so you can read them in daylight.' },
+  ] },
   { date: '2026-12-05', title: 'Backed up while you sleep', changes: [
     { kind: 'new', icon: 'cloud-outline', title: 'Online backup (optional)', text: 'Turn it on in Settings with your email and a 6-digit code. Uplift then backs up once a day when you open it. On a new phone, sign in to restore. Photos stay on your phone.' },
   ] },

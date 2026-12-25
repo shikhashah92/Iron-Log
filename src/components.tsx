@@ -47,9 +47,9 @@ export function Tag({ label, tone }: { label: string; tone?: 'accent' | 'good' }
 export function Stat({ k, v }: { k: string; v: ReactNode }) {
   const { c } = useTheme();
   return (
-    <View style={{ flex: 1, backgroundColor: c.chip, borderColor: c.border, borderWidth: 1, borderRadius: 10, padding: space.sm + 2 }}>
-      <T v="label" style={{ fontSize: 11 }}>{k}</T>
-      <T style={{ fontFamily: sans, fontSize: 20, marginTop: 2 }}>{v}</T>
+    <View style={{ flex: 1, backgroundColor: c.chip, borderRadius: 10, padding: space.sm + 2 }}>
+      <T v="label" numberOfLines={1} style={{ fontSize: 11 }}>{k}</T>
+      <T v="fig" style={{ marginTop: 2 }}>{v}</T>
     </View>
   );
 }
