@@ -6,6 +6,11 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-26', title: 'A bolder Uplift, step one', changes: [
+    { kind: 'better', icon: 'color-palette-outline', title: 'Mint means go', text: 'Mint now marks the next thing to do and your gains. The tab or filter you’ve picked is dark instead, so the main button stands out.' },
+    { kind: 'better', icon: 'text-outline', title: 'Bolder headings and numbers', text: 'Titles, figures and buttons are heavier and quicker to read at a glance. More screens follow in the next updates.' },
+    { kind: 'fixed', icon: 'contrast-outline', title: 'Easier to read', text: 'Planned numbers in a workout, grey text and red buttons are darker, so you can read them in daylight.' },
+  ] },
   { date: '2026-12-25', title: 'Swipe, log, relax', changes: [
     { kind: 'new', icon: 'trash-outline', title: 'Swipe a set away', text: 'Not doing that last set? Swipe it left to remove it, and tap Undo if you didn’t mean to. Sets you’ve ticked stay put.' },
     { kind: 'better', icon: 'time-outline', title: 'End times fill themselves in', text: 'Log a past swim that started at 6:30 and took 74 minutes, and it ends at 7:44. Set the end yourself and Uplift leaves it alone.' },

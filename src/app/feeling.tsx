@@ -46,7 +46,7 @@ export default function Feeling() {
             <View style={{ flexDirection: 'row', gap: space.sm }}>
               <Stat k="Sets" v={stats.sets} />
               {stats.volume ? <Stat k="Volume" v={fmtVolume(stats.volume, v.unit)} /> : null}
-              {change !== null ? <Stat k="vs last time" v={`${change > 0 ? '+' : ''}${change}%`} /> : null}
+              {change !== null ? <Stat k="vs last" v={`${change > 0 ? '+' : ''}${change}%`} /> : null}
             </View>
           </View>
           {goal > 0 && !closed && <T v="small" style={{ marginBottom: space.sm, color: c.text }}>{nth} of {goal} this week · {Math.max(0, goal - nth)} to go</T>}

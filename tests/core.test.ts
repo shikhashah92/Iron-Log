@@ -1239,3 +1239,22 @@ test('undo puts a removed set back in its place, with its numbers and type', () 
   const gone = removeExercise(w, 0);
   assert.equal(putSetBack(gone, 0, row, 1, sets[1]), gone);
 });
+
+test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, light and dark', () => {
+  // theme.ts imports react-native, so read the two palettes out of its text.
+  const src = readFileSync('src/theme.ts', 'utf8');
+  const palette = (name: string) => new Function(`return ${new RegExp(`const ${name}[^=]*= (\\{[^}]*\\})`).exec(src)![1]}`)() as Record<string, string>;
+  const lum = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((sum, x, i) => sum + x * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+  const on: Record<string, string[]> = {
+    text: ['bg', 'card', 'chip', 'field'], muted: ['bg', 'card', 'chip'], hint: ['field', 'card'], accent: ['bg', 'card', 'accentSoft'],
+    good: ['bg', 'card', 'goodSoft'], danger: ['bg', 'card', 'accentSoft'], onAccent: ['brand'], onFill: ['fill'], warnText: ['warnBg'],
+  };
+  for (const name of ['light', 'dark']) {
+    const c = palette(name);
+    for (const [fg, bgs] of Object.entries(on)) for (const bg of bgs) {
+      assert.ok(ratio(c[fg], c[bg]) >= 4.5, `${name}: ${fg} on ${bg} is ${ratio(c[fg], c[bg]).toFixed(2)}:1`);
+    }
+  }
+});

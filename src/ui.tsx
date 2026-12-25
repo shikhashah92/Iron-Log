@@ -1,10 +1,11 @@
-// Small shared UI kit. Big type, 48pt targets, one accent colour.
+// Small shared UI kit. Heavy type for headings and figures, small capitals for labels, 48pt targets. Mint is for the
+// next thing to do; what is chosen is graphite (see theme.ts).
 import { useState, type ReactNode, type Ref } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './store';
-import { sans, font, radius, space } from './theme';
+import { caps, sans, font, radius, space } from './theme';
 
 export const MAX_WIDTH = 560;
 
@@ -34,19 +35,20 @@ export function Screen({ children, scroll = true, edges = ['top'] }: { children:
   );
 }
 
-type TVariant = 'h1' | 'title' | 'body' | 'label' | 'small' | 'big' | 'mono';
+type TVariant = 'h1' | 'title' | 'body' | 'label' | 'small' | 'big' | 'fig' | 'mono';
 export function T({ children, v = 'body', color, style, numberOfLines, center }: {
   children: ReactNode; v?: TVariant; color?: string; style?: TextStyle; numberOfLines?: number; center?: boolean;
 }) {
   const { c } = useTheme();
   const base: Record<TVariant, TextStyle> = {
-    h1: { fontSize: font.h1, fontWeight: '800', letterSpacing: -0.02 * font.h1 },
-    title: { fontSize: font.title, fontWeight: '700', letterSpacing: -0.02 * font.title },
+    h1: { fontSize: font.h1, fontWeight: '900', letterSpacing: -0.035 * font.h1 },
+    title: { fontSize: font.title, fontWeight: '800', letterSpacing: -0.025 * font.title },
     body: { fontSize: font.body },
-    label: { fontSize: font.small, fontWeight: '600', color: c.muted },
+    label: { ...caps, fontSize: font.cap, color: c.muted },
     small: { fontSize: font.small, color: c.muted },
-    big: { fontSize: font.big, fontWeight: '800', letterSpacing: -0.035 * font.big },
-    mono: { fontSize: font.small, color: c.muted },
+    big: { fontSize: font.big, fontWeight: '900', letterSpacing: -0.045 * font.big },
+    fig: { fontSize: font.title, fontWeight: '900', letterSpacing: -0.04 * font.title }, // a figure: a count, a weight, a time
+    mono: { fontSize: font.small, fontWeight: '400', letterSpacing: 0, color: c.muted }, // also a unit inside a figure
   };
   return (
     <Text numberOfLines={numberOfLines} style={[{ color: c.text, fontFamily: sans, fontVariant: ['tabular-nums'] }, base[v], color ? { color } : null, center ? { textAlign: 'center' } : null, style]}>
@@ -72,7 +74,8 @@ export function Button({ title, onPress, kind = 'primary', icon, disabled, style
       style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
         kind === 'danger' && { borderWidth: 1, borderColor: c.danger }, style]}>
       {icon && <Ionicons name={icon} size={20} color={fg} />}
-      <Text style={{ color: fg, fontSize: font.body, fontWeight: '600', fontFamily: sans }}>{title}</Text>
+      {/* A link-style button keeps its sentence; the others are short commands, in capitals. */}
+      <Text style={[{ color: fg, fontFamily: sans, textAlign: 'center' }, kind === 'ghost' ? { fontSize: font.body, fontWeight: '600' } : { ...caps, fontSize: 15, letterSpacing: 0.6 }]}>{title}</Text>
     </Pressable>
   );
 }
@@ -125,9 +128,9 @@ export function Chip({ label, selected, onPress, icon }: { label: string; select
   const { c } = useTheme();
   return (
     <Pressable accessibilityRole="button" aria-pressed={!!selected} accessibilityLabel={label} onPress={onPress}
-      style={({ pressed }) => [s.chip, { backgroundColor: selected ? c.brand : c.chip, opacity: pressed ? 0.8 : 1 }]}>
-      {icon ? <Ionicons name={icon as IconName} size={18} color={selected ? c.onAccent : c.accent} /> : null}
-      <Text style={{ fontFamily: sans, color: selected ? c.onAccent : c.text, fontSize: 16, fontWeight: selected ? '600' : '500' }}>{label}</Text>
+      style={({ pressed }) => [s.chip, { backgroundColor: selected ? c.fill : c.chip, opacity: pressed ? 0.8 : 1 }]}>
+      {icon ? <Ionicons name={icon as IconName} size={18} color={selected ? c.onFill : c.text} /> : null}
+      <Text style={{ fontFamily: sans, color: selected ? c.onFill : c.text, fontSize: 16, fontWeight: selected ? '700' : '500' }}>{label}</Text>
     </Pressable>
   );
 }
@@ -140,9 +143,9 @@ export function Segmented<K extends string>({ value, options, onChange }: { valu
         const on = o.id === value;
         return (
           <Pressable key={o.id} accessibilityRole="tab" aria-selected={on} onPress={() => onChange(o.id)}
-            style={[s.segItem, on && { backgroundColor: c.brand }]}>
-            {/* One line, whatever the width: the choice reads as a single chip, and the chosen one is in the accent colour. */}
-            <Text numberOfLines={1} style={{ fontFamily: sans, color: on ? c.onAccent : c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{o.label}</Text>
+            style={[s.segItem, on && { backgroundColor: c.fill }]}>
+            {/* One line, whatever the width: the choice reads as a single chip. */}
+            <Text numberOfLines={1} style={{ fontFamily: sans, color: on ? c.onFill : c.text, fontSize: 15, fontWeight: on ? '700' : '500' }}>{o.label}</Text>
           </Pressable>
         );
       })}
@@ -164,7 +167,7 @@ export function Row({ left, title, subtitle, right, actions, onPress, last }: {
         style={({ pressed }) => [s.row, { flex: 1 }, pressed && { opacity: 0.6 }]}>
         {left}
         <View style={{ flex: 1, minWidth: 0 }}>
-          <T numberOfLines={2} style={{ fontWeight: '500' }}>{title}</T>
+          <T numberOfLines={2} style={{ fontWeight: '600' }}>{title}</T>
           {subtitle ? <T v="small" numberOfLines={2}>{subtitle}</T> : null}
         </View>
         {right}
@@ -226,12 +229,12 @@ export function Gap({ h = space.lg }: { h?: number }) { return <View style={{ he
 
 const s = StyleSheet.create({
   inner: { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space.lg },
-  btn: { minHeight: 52, borderRadius: radius.pill, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
+  btn: { minHeight: 52, borderRadius: radius.md, paddingVertical: space.sm, paddingHorizontal: space.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm },
   iconBtn: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   field: { minHeight: 52, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: space.lg, fontSize: font.body },
-  chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  chip: { minHeight: 44, paddingHorizontal: space.lg, borderRadius: 10, flexDirection: 'row', alignItems: 'center', gap: 6 },
   seg: { flexDirection: 'row', borderRadius: radius.md, padding: 4 },
-  segItem: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 4, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  segItem: { flex: 1, minWidth: 0, minHeight: 44, paddingHorizontal: 4, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   header: { flexDirection: 'row', alignItems: 'center', paddingTop: space.lg, paddingBottom: space.md, gap: space.sm, minHeight: 64 },
