@@ -41,7 +41,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  if (req.method !== 'GET' || url.origin !== location.origin || req.cache === 'no-store') return; // no-store: the app checking for a new release
   // "Add to calendar": the event is made right here, starting on the day asked for, so nothing goes over the network.
   // (Without this worker the request reaches the static fallback in reminders/, which starts in January 2026.)
   if (url.pathname.startsWith(at('reminders/'))) {

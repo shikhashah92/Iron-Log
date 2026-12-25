@@ -4,12 +4,13 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   ACTIVITY_GROUPS, addDays, fmtDur, addExercises, addProfile, ageOn, addSetTo, clock, pace, parseClock, setTime, topLoad, delProfile, delSetFrom, differsFromTemplate, estOneRM, finishWorkout, fmtSet, getEx, moveExercise,
   delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
-  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, onlineBackupDue, type Log, type Workout,
+  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, onlineBackupDue, backupFailing, newsDue, nextBackupError, seeNews, type Log, type Workout,
 } from '../src/model.ts';
 import { csvCell, parseBackup, serialize, toBackupJSON, toCSV } from '../src/backup.ts';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from '../src/crypto.ts';
 import { BUILT_IN, STARTERS } from '../src/exercises.ts';
 import { LATEST, RELEASES } from '../src/whatsNew.ts';
+import { newBundle } from '../src/pwa.ts';
 
 const bench = 'bench-press-bb', row = 'bb-bent-row';
 const at = (day: string, time = '07:00') => new Date(`${day}T${time}:00`).getTime();
@@ -1022,6 +1023,28 @@ test("what's new: newest first, one entry per day, and a new log starts up to da
   assert.equal(newLog().settings.newsSeen, LATEST);
 });
 
+test("what's new on Home: once, for a week, and seen never moves back", () => {
+  assert.equal(newsDue('2026-12-05', '2026-12-25', '2026-12-25'), true);
+  assert.equal(newsDue(undefined, '2027-01-01', '2026-12-25'), true, 'last day of its week');
+  assert.equal(newsDue(undefined, '2027-01-02', '2026-12-25'), false, 'a week old: not news');
+  assert.equal(newsDue('2026-12-25', '2026-12-26', '2026-12-25'), false, 'seen');
+  assert.equal(newsDue('2026-12-25', '2026-12-26', '2026-12-05'), false, 'an older app after a newer one');
+  const seen = (l: Log) => l.settings.newsSeen;
+  const l = { ...newLog(), settings: { ...newLog().settings, newsSeen: '2026-12-05' } };
+  assert.equal(seen(seeNews(l, '2026-12-25')), '2026-12-25');
+  assert.equal(seeNews(l, '2026-11-27'), l, 'older: unchanged');
+  assert.equal(seeNews(l, undefined), l);
+});
+
+test('a new release is a different bundle; anything else is not', () => {
+  const page = (h: string) => `<script src="/_expo/static/js/web/entry-${h}.js" defer></script>`;
+  const running = '/_expo/static/js/web/entry-a.js';
+  assert.equal(newBundle(page('b'), running), '/_expo/static/js/web/entry-b.js');
+  assert.equal(newBundle(page('a'), running), null);
+  assert.equal(newBundle('<h1>Log in to the wifi</h1>', running), null);
+  assert.equal(newBundle(page('b'), undefined), null);
+});
+
 test('a template never plans fewer sets than last time, and a ticked set fills the blank one after it', () => {
   let l = did(newLog('Asha', 1), D1, [[bench, [[60, 8], [60, 8], [60, 7], [60, 6]]]]);
   l = putTemplate(l, { id: 't1', name: 'Push', exercises: [{ exerciseId: bench, sets: 3 }] });
@@ -1109,6 +1132,14 @@ test('online backup: everything but photos, due once per local day, CSP allows t
   const morning = at(D1, '08:00');
   assert.equal(onlineBackupDue(morning, at(D1, '23:30')), false);
   assert.equal(onlineBackupDue(at(D1, '23:30'), at(addDays(D1, 1), '00:10')), true);
+
+  // Failing: only once it has gone on for over a day, however long ago the last backup was.
+  const first = nextBackupError(undefined, 'Server error (503).', at(D1));
+  assert.equal(backupFailing(undefined), false);
+  assert.equal(backupFailing(first), false, 'one failure, even after days away');
+  assert.equal(backupFailing(nextBackupError(first, 'x', at(D1) + 3600_000)), false);
+  assert.equal(backupFailing(nextBackupError(first, 'x', at(D1) + 25 * 3600_000)), true);
+  assert.equal(backupFailing({ at: at(D1), message: 'saved by an older version' }), false);
 
   // A Supabase URL in the app without it in connect-src means every backup is blocked by the browser.
   const url = /SUPABASE_URL = '([^']*)'/.exec(readFileSync('src/cloud.ts', 'utf8'))![1];

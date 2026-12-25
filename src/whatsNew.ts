@@ -6,6 +6,12 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-25', title: 'News once, backups you can trust', changes: [
+    { kind: 'fixed', icon: 'sparkles-outline', title: 'Old news stays gone', text: 'Updates you’ve already seen no longer come back on Home, and a new one shows for a week at most. They’re all still in Settings.' },
+    { kind: 'fixed', icon: 'cloud-done-outline', title: 'No false backup warnings', text: 'Being offline no longer counts as a failed online backup. Uplift tries again when you’re back online, and only warns you if backups have really been failing for over a day.' },
+    { kind: 'fixed', icon: 'log-in-outline', title: 'Stay signed in to online backup', text: 'Having Uplift open in two tabs could sign you out. It doesn’t any more.' },
+    { kind: 'better', icon: 'refresh-outline', title: 'Updates reach you sooner', text: 'If you leave Uplift open in the background, it picks up a new version when you come back to Home. Never during a workout.' },
+  ] },
   { date: '2026-12-05', title: 'Backed up while you sleep', changes: [
     { kind: 'new', icon: 'cloud-outline', title: 'Online backup (optional)', text: 'Turn it on in Settings with your email and a 6-digit code. Uplift then backs up once a day when you open it. On a new phone, sign in to restore. Photos stay on your phone.' },
   ] },

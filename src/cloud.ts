@@ -2,6 +2,8 @@
 // Photos are never sent. The session lives under its own storage key, never in the Log, so it never lands in a backup file.
 // Server side: supabase/schema.sql (row-level security; writes only through save_backup / delete_my_backup).
 import { useSyncExternalStore } from 'react';
+import { nextBackupError, type BackupError } from './model';
+import { BASE } from './pwa';
 import * as storage from './storage';
 
 /** Fill both from Supabase → Project Settings → API Keys. Public by design: RLS protects the data. Also add the URL to connect-src in public/index.html. */
@@ -12,8 +14,8 @@ export const cloudAvailable = Boolean(SUPABASE_URL && SUPABASE_KEY);
 const KEY = 'cloud:v1';
 export interface Cloud {
   email: string; access: string; refresh: string; expiresAt: number;
-  /** Last successful backup from this phone, and the last failure (cleared on success). */
-  lastAt?: number; lastError?: { at: number; message: string };
+  /** Last successful backup from this phone, and the last failure (cleared on success; being offline isn't one). */
+  lastAt?: number; lastError?: BackupError;
   /** Signed in, but the restore-or-keep choice isn't made yet: no automatic backup may run (it would overwrite the online copy). */
   setup?: true;
 }
@@ -36,25 +38,40 @@ export const loadCloud = async () => {
   }
   return state;
 };
+/** Read it again: another tab may have renewed the sign-in, backed up or signed out since. */
+export async function reloadCloud() {
+  if (state === undefined) return loadCloud();
+  const was = state;
+  const now = (await storage.getValue<Cloud>(KEY).catch(() => was)) ?? null;
+  if (state === was) { state = now; subs.forEach((f) => f()); } // else this tab changed it meanwhile: that's newer
+  return state;
+}
 export function useCloud(): Cloud | null | undefined {
   return useSyncExternalStore((f) => { subs.add(f); loadCloud(); return () => subs.delete(f); }, () => state, () => undefined);
 }
 
 export class SignedOut extends Error {}
+class Offline extends Error {}
+/** After a request got no answer: is it our connection, or the backup server? Our own site answering means it's the server.
+ *  (HEAD: the service worker leaves it alone, so the cache can't answer.) */
+const online = async () => {
+  try { return navigator.onLine && !!(await fetch(BASE, { method: 'HEAD', cache: 'no-store', signal: AbortSignal.timeout(5000) })); } catch { return false; }
+};
 class HttpError extends Error { constructor(message: string, readonly status: number) { super(message); } }
 
 async function call<T>(path: string, init: { method?: string; body?: string; token?: string } = {}): Promise<T> {
-  let res: Response;
+  let res: Response, text: string;
   try {
     res = await fetch(SUPABASE_URL + path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${init.token ?? SUPABASE_KEY}`, 'Content-Type': 'application/json' },
       body: init.body,
     });
+    text = await res.text();
   } catch {
-    throw new Error('No connection. Try again when you’re online.');
+    if (await online()) throw new Error('Couldn’t reach the backup server.');
+    throw new Offline('No connection. Try again when you’re online.');
   }
-  const text = await res.text();
   let body: any = null;
   try { body = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
   if (!res.ok) {
@@ -80,11 +97,20 @@ export async function verifyCode(email: string, code: string) {
 /** The sign-in screen has restored, kept or made the first backup: daily backups may run from now on. */
 export async function finishSetup() { if (state) await set({ ...state, setup: undefined }); }
 
-/** A valid access token, renewed if it's about to expire. A refused renewal means signed out. */
+/** A valid access token, renewed if it's about to expire. */
+let renewing: Promise<string> | null = null;
 async function token(): Promise<string> {
-  const s = await loadCloud();
+  // As stored, not as remembered: a tab left open while another renewed twice holds a used refresh token, and sending
+  // that makes Supabase end the sign-in everywhere. (One renewal behind, e.g. the reply got lost, is fine: it allows that.)
+  const s = await reloadCloud();
   if (!s) throw new SignedOut('Not signed in.');
   if (s.expiresAt - 60_000 > Date.now()) return s.access;
+  // One at a time: two requests renewing together would leave the slower one thinking it was signed out.
+  renewing ??= renew(s).finally(() => { renewing = null; });
+  return renewing;
+}
+/** A refused renewal means signed out. */
+async function renew(s: Cloud): Promise<string> {
   let t: Tokens;
   try {
     t = await call<Tokens>('/auth/v1/token?grant_type=refresh_token', { body: JSON.stringify({ refresh_token: s.refresh }) });
@@ -114,7 +140,7 @@ async function upload(json: string): Promise<number> {
     if (state) await set({ ...state, lastAt: ms, lastError: undefined });
     return ms;
   } catch (e) {
-    if (state && !(e instanceof SignedOut)) await set({ ...state, lastError: { at: Date.now(), message: (e as Error).message } });
+    if (state && !(e instanceof SignedOut || e instanceof Offline)) await set({ ...state, lastError: nextBackupError(state.lastError, (e as Error).message) });
     throw e;
   }
 }

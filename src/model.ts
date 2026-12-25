@@ -209,6 +209,13 @@ export function newLog(name = 'Me', now = Date.now()): Log {
   };
 }
 
+// ---- what's new ----
+/** Mark releases up to `date` as seen. Never moves back: an older cached app, or an older backup, can come after a newer one. */
+export const seeNews = (l: Log, date: string | undefined): Log =>
+  (!date || date <= (l.settings.newsSeen ?? '') ? l : { ...l, settings: { ...l.settings, newsSeen: date } });
+/** Show the newest release on Home? Only if neither it nor a newer one was seen, and for its first week. */
+export const newsDue = (seen: string | undefined, day = today(), latest = LATEST) => latest > (seen ?? '') && day <= addDays(latest, 7);
+
 // ---- reading one person's data ----
 /** The current person's slice of the log. Every screen works on this, so profiles never mix. */
 export interface View {
@@ -548,6 +555,11 @@ export const backupDue = (l: Log, now = Date.now()) =>
   needsBackupNudge(l, now) || (!l.settings.lastBackupAt && l.settings.backupChoice !== 'local' && l.workouts.filter((w) => !w.active).length >= 3);
 /** Online backup today? Yes if there's none yet, or the last one was on an earlier day (phone's local time). */
 export const onlineBackupDue = (lastAt: number | undefined, now = Date.now()) => !lastAt || dayKey(new Date(lastAt)) !== dayKey(new Date(now));
+/** Online backup errors in a row: the latest, and when the first one was (`since`). Cleared by a backup that works. */
+export interface BackupError { at: number; since?: number; message: string }
+export const nextBackupError = (prev: BackupError | undefined, message: string, now = Date.now()): BackupError => ({ at: now, since: prev?.since ?? now, message });
+/** Worth a warning: it was still failing a day after it first failed. One bad try after days away isn't. */
+export const backupFailing = (e: BackupError | undefined) => !!e && e.at - (e.since ?? e.at) > 86400_000;
 export function needsBackupNudge(l: Log, now = Date.now(), days = 7): boolean {
   const last = l.settings.lastBackupAt ?? 0;
   const changed = l.workouts.filter((w) => !w.active && w.updatedAt > last);
