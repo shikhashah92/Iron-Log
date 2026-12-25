@@ -6,7 +6,9 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
-  { date: '2026-12-25', title: 'News once, backups you can trust', changes: [
+  { date: '2026-12-25', title: 'Swipe, log, relax', changes: [
+    { kind: 'new', icon: 'trash-outline', title: 'Swipe a set away', text: 'Not doing that last set? Swipe it left to remove it, and tap Undo if you didn’t mean to. Sets you’ve ticked stay put.' },
+    { kind: 'better', icon: 'time-outline', title: 'End times fill themselves in', text: 'Log a past swim that started at 6:30 and took 74 minutes, and it ends at 7:44. Set the end yourself and Uplift leaves it alone.' },
     { kind: 'fixed', icon: 'sparkles-outline', title: 'Old news stays gone', text: 'Updates you’ve already seen no longer come back on Home, and a new one shows for a week at most. They’re all still in Settings.' },
     { kind: 'fixed', icon: 'cloud-done-outline', title: 'No false backup warnings', text: 'Being offline no longer counts as a failed online backup. Uplift tries again when you’re back online, and only warns you if backups have really been failing for over a day.' },
     { kind: 'fixed', icon: 'log-in-outline', title: 'Stay signed in to online backup', text: 'Having Uplift open in two tabs could sign you out. It doesn’t any more.' },

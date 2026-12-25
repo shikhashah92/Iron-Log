@@ -131,7 +131,7 @@ export function parseBackup(text: string): { log: Log; images: Images } {
     if (isName(w.note, 1000)) out.note = w.note;
     if (isId(w.templateId)) out.templateId = w.templateId;
     if (Array.isArray(w.planned)) out.planned = planOf(w.planned);
-    if (w.source === 'strong') out.source = 'strong';
+    if (w.source === 'strong' || w.source === 'past') out.source = w.source;
     return out;
   }).filter((w: Workout) => w.active || w.exercises.length);
 
