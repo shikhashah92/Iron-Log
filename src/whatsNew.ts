@@ -6,6 +6,9 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-27', title: 'Menus at your thumb', changes: [
+    { kind: 'better', icon: 'arrow-up-circle-outline', title: 'Menus open at the bottom', text: 'Menus and confirmations now slide up from the bottom of the screen, where your thumb already is. Tap outside a menu to close it.' },
+  ] },
   { date: '2026-12-26', title: 'A bolder Uplift, step one', changes: [
     { kind: 'better', icon: 'color-palette-outline', title: 'Mint means go', text: 'Mint now marks the next thing to do and your gains. The tab or filter you’ve picked is dark instead, so the main button stands out.' },
     { kind: 'better', icon: 'text-outline', title: 'Bolder headings and numbers', text: 'Titles, figures and buttons are heavier and quicker to read at a glance. More screens follow in the next updates.' },
