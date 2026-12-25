@@ -6,6 +6,10 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-25', title: 'Quicker fixes', changes: [
+    { kind: 'new', icon: 'trash-outline', title: 'Swipe a set away', text: 'Not doing that last set? Swipe it left to remove it, and tap Undo if you didn’t mean to. Sets you’ve ticked stay put.' },
+    { kind: 'better', icon: 'time-outline', title: 'End times fill themselves in', text: 'Log a past swim that started at 6:30 and took 74 minutes, and it ends at 7:44. Set the end yourself and Uplift leaves it alone.' },
+  ] },
   { date: '2026-12-05', title: 'Backed up while you sleep', changes: [
     { kind: 'new', icon: 'cloud-outline', title: 'Online backup (optional)', text: 'Turn it on in Settings with your email and a 6-digit code. Uplift then backs up once a day when you open it. On a new phone, sign in to restore. Photos stay on your phone.' },
   ] },

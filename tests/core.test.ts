@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import {
   ACTIVITY_GROUPS, addDays, fmtDur, addExercises, addProfile, ageOn, addSetTo, clock, pace, parseClock, setTime, topLoad, delProfile, delSetFrom, differsFromTemplate, estOneRM, finishWorkout, fmtSet, getEx, moveExercise,
-  delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
+  delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, putSetBack, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
   exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, onlineBackupDue, type Log, type Workout,
 } from '../src/model.ts';
 import { csvCell, parseBackup, serialize, toBackupJSON, toCSV } from '../src/backup.ts';
@@ -1113,4 +1113,72 @@ test('online backup: everything but photos, due once per local day, CSP allows t
   // A Supabase URL in the app without it in connect-src means every backup is blocked by the browser.
   const url = /SUPABASE_URL = '([^']*)'/.exec(readFileSync('src/cloud.ts', 'utf8'))![1];
   if (url) assert.match(readFileSync('public/index.html', 'utf8'), new RegExp(`connect-src[^;]*${url.replace(/[.]/g, '\\.')}`));
+});
+
+test('a past activity ends when its sets add up to, until you set the end yourself', () => {
+  const now = at(D2, '12:00'), min = 60_000, swim = 'swim', hourAgo = at(D2, '11:00');
+  const start = (l = newLog('Asha', 1), from = at(D1, '10:17')) => {
+    const p = logPastWorkout(l, from, now);
+    let log = p.log;
+    const get = () => log.workouts.find((x) => x.id === p.id)!;
+    return { get, edit: (fn: (w: Workout) => Workout, t = now) => { log = putWorkout(log, fn(get()), t); return (get().endedAt! - get().startedAt) / min; }, v: () => viewOf(log) };
+  };
+  // What "Started" does on the edit screen: the end moves along, then follows the sets.
+  const moveTo = (ms: number, t = now) => (w: Workout) => setTimes(w, ms, ms + (w.endedAt! - w.startedAt), t);
+  const add = (v: ReturnType<typeof viewOf>, ...ids: string[]) => (w: Workout) => addExercises(w, v, ids, true);
+
+  // Start first, then the time; and the other way round.
+  let p = start();
+  p.edit(moveTo(at(D1, '06:30')));
+  assert.equal(p.edit(add(p.v(), swim)), 60, 'nothing timed yet: still an hour');
+  p.edit((w) => setTime(w, 0, 0, '74'));
+  assert.equal(p.get().endedAt, at(D1, '07:44'));
+  p = start();
+  p.edit(add(p.v(), swim));
+  p.edit((w) => setTime(w, 0, 0, '74'));
+  p.edit(moveTo(at(D1, '06:30')));
+  assert.equal(p.get().endedAt, at(D1, '07:44'));
+  // Sets added and removed.
+  assert.equal(p.edit((w) => addSetTo(w, 0, true)), 148);
+  assert.equal(p.edit((w) => delSetFrom(w, 0, 1)), 74);
+  assert.equal(p.edit((w) => setTime(w, 0, 0, '')), 60, 'cleared: back to the hour');
+  assert.equal(p.edit((w) => setTime(w, 0, 0, '50')), 50);
+  // Across midnight.
+  p.edit(moveTo(at(D1, '23:30')));
+  assert.equal(p.get().endedAt, at(addDays(D1, 1), '00:20'));
+  assert.equal(p.get().date, D1);
+  // Past now: it stops at now, and still follows afterwards.
+  assert.equal(p.edit(moveTo(at(D2, '11:40'))), 20);
+  assert.equal(p.edit((w) => ({ ...w, name: 'Pool' }), now + 5 * min), 25);
+  assert.equal(p.edit(moveTo(hourAgo, now + 6 * min), now + 6 * min), 50);
+  // With a lift the end stays where it is; swapping a lift for an activity lets go of the untouched hour.
+  assert.equal(p.edit(add(p.v(), bench), now + 7 * min), 50);
+  assert.equal(p.edit((w) => setTime(w, 0, 0, '70'), now + 8 * min), 50);
+  p = start();
+  p.edit(add(p.v(), swim, bench));
+  assert.equal(p.edit((w) => setTime(w, 0, 0, '30')), 60);
+  assert.equal(p.edit((w) => removeExercise(w, 1)), 30);
+  // Your own end is never overwritten, whatever changes after it.
+  p.edit((w) => setTimes(w, w.startedAt, w.startedAt + 40 * min, now));
+  assert.equal(p.edit((w) => setTime(w, 0, 0, '35')), 40);
+  assert.equal(p.edit(moveTo(at(D1, '06:30'))), 40);
+  assert.equal(p.edit(add(p.v(), 'yoga-class')), 40);
+  // Recorded live, longer than the activity in it.
+  let l = startWorkout(newLog('Asha', 1), undefined, at(D1));
+  l = putWorkout(l, setTime(addExercises(active(l), viewOf(l), [swim]), 0, 0, '30'), at(D1));
+  l = finishWorkout(l, active(l).id, true, at(D1) + 45 * min).log;
+  l = putWorkout(l, setTime(l.workouts[0], 0, 0, '35'), now);
+  assert.equal(l.workouts[0].endedAt, at(D1) + 45 * min);
+});
+
+test('undo puts a removed set back in its place, with its numbers and type', () => {
+  let w = active(startWorkout(newLog(), undefined, at(D2)));
+  const sets = [{ w: 20, r: 10, kind: 'W' as const }, { w: 42.5, r: 7, done: false as const, typed: true as const, kind: 'D' as const, rpe: 9 }, { w: 40, r: 10, done: false as const }];
+  w = { ...w, exercises: [{ exerciseId: row, sets }, { exerciseId: bench, sets: [sets[2]] }] };
+  for (const j of [0, 1, 2]) assert.deepEqual(putSetBack(delSetFrom(w, 0, j), 0, row, j, sets[j]), w);
+  assert.deepEqual(putSetBack(delSetFrom(w, 1, 0), 1, bench, 0, sets[2]), w, 'the only set of an exercise');
+  const moved = moveExercise(delSetFrom(w, 0, 1), 0, 1);
+  assert.deepEqual(putSetBack(moved, 0, row, 1, sets[1]).exercises[1].sets, sets, 'exercises reordered meanwhile');
+  const gone = removeExercise(w, 0);
+  assert.equal(putSetBack(gone, 0, row, 1, sets[1]), gone);
 });
