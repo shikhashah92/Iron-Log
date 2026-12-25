@@ -1,5 +1,5 @@
 // PWA glue: service worker (offline + instant start) and the "Install app" prompt.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 /** Where the app is served from: "/" on its own domain (a sub-folder only if experiments.baseUrl is set). */
 export const BASE = `${process.env.EXPO_BASE_URL ?? ''}/`;
@@ -18,6 +18,34 @@ if (typeof window !== 'undefined') {
     const register = () => navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {});
     if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
   }
+}
+
+/** The bundle a page from the server loads, if it isn't the one running here: a new release. */
+export function newBundle(html: string, running: string | null | undefined): string | null {
+  const src = /src="([^"]*\/_expo\/static\/[^"]+)"/.exec(html)?.[1];
+  return src && running && src !== running ? src : null;
+}
+/** An installed app that's resumed, not relaunched, keeps running its old code for days. Back on Home after half an hour
+ *  away: move to a new release if there is one. Never during a workout, from another screen, or once you've been back a few seconds. */
+export function useNewRelease(busy: boolean) {
+  const left = useRef(0);
+  useEffect(() => {
+    if (__DEV__) return;
+    let off = false;
+    const f = async () => {
+      const back = Date.now();
+      if (document.visibilityState === 'hidden') { left.current = back; return; }
+      if (busy || !left.current || back - left.current < 30 * 60_000) return;
+      try {
+        const running = document.querySelector('script[src*="/_expo/static/"]')?.getAttribute('src');
+        const src = newBundle(await (await fetch(BASE, { cache: 'no-store' })).text(), running);
+        if (!src || !(await fetch(src)).ok) return; // its code first (the service worker keeps it), so a weak signal can't strand the reload
+      } catch { return; } // offline: the next launch or return gets it
+      if (!off && location.pathname === BASE && document.visibilityState === 'visible' && Date.now() - back < 3000) location.reload();
+    };
+    document.addEventListener('visibilitychange', f);
+    return () => { off = true; document.removeEventListener('visibilitychange', f); };
+  }, [busy]);
 }
 
 export const isStandalone = () =>

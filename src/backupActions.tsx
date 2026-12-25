@@ -1,7 +1,7 @@
 // Backups the person saves themselves (Files, iCloud Drive, Google Drive, email): shared by Home, Settings and Welcome.
 // Files go wherever the share sheet sends them. Online backup (opt-in, see cloud.ts) is the only upload, and never photos.
 import { useEffect, useRef, useState } from 'react';
-import { cloudAvailable, uploadBackup, useCloud } from './cloud';
+import { cloudAvailable, reloadCloud, uploadBackup, useCloud } from './cloud';
 import { parseBackup, toBackupJSON, toCSV } from './backup';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, ITERATIONS, newSalt } from './crypto';
 import { PassphraseModal } from './components';
@@ -23,23 +23,31 @@ export async function backupOnline(log: Log, update: Update) {
   update((l) => ({ ...l, settings: { ...l.settings, lastBackupAt: Date.now(), backupChoice: 'online' } }));
 }
 
-/** Signed in: back up once a day, the first time the app is opened or brought back that day. Never mid-workout. */
+/** Signed in: back up once a day, the first time the app is opened, brought back or back online that day. Never mid-workout. */
 export function useDailyOnlineBackup() {
   const { log, update } = useStore();
   const cloud = useCloud();
   const busy = useRef(false);
+  const reconnected = useRef(false); // the connection came back since the last try started: worth another one at once
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    const f = () => { if (document.visibilityState === 'visible') setTick((t) => t + 1); };
-    document.addEventListener('visibilitychange', f);
-    return () => document.removeEventListener('visibilitychange', f);
+    const again = () => setTick((t) => t + 1);
+    const shown = () => { if (document.visibilityState === 'visible') reloadCloud().finally(again); };
+    const back = () => { reconnected.current = true; again(); };
+    document.addEventListener('visibilitychange', shown);
+    window.addEventListener('online', back);
+    return () => { document.removeEventListener('visibilitychange', shown); window.removeEventListener('online', back); };
   }, []);
   useEffect(() => {
     if (!cloudAvailable || !log || !cloud || cloud.setup || busy.current || !onlineBackupDue(cloud.lastAt)) return;
     if (log.workouts.some((w) => w.active)) return; // after the workout ends
-    if (cloud.lastError && Date.now() - cloud.lastError.at < 10 * 60_000) return; // just failed: try again on a later open
+    if (!reconnected.current && cloud.lastError && Date.now() - cloud.lastError.at < 10 * 60_000) return; // just failed: try again on a later open
     busy.current = true;
-    backupOnline(log, update).catch(() => {}).finally(() => { busy.current = false; }); // failures show on Home
+    reconnected.current = false;
+    backupOnline(log, update).catch(() => {}).finally(() => { // failures show on Home
+      busy.current = false;
+      if (reconnected.current) setTick((t) => t + 1);
+    });
   }, [log, cloud, tick, update]);
 }
 /** Swap in data "Start fresh" set aside. What's on the phone now goes to Undo history first. */

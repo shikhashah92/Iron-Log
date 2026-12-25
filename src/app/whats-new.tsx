@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { dateWithYear } from '../model';
+import { dateWithYear, seeNews } from '../model';
 import { LATEST, RELEASES, type ChangeKind } from '../whatsNew';
 import { useLog, useTheme } from '../store';
 import { goBack } from '../components';
@@ -14,7 +14,7 @@ const RAIL = 28; // the timeline's column: a line down the middle, a dot per rel
 export default function WhatsNew() {
   const { c } = useTheme();
   const { update } = useLog();
-  useEffect(() => { update((l) => (l.settings.newsSeen === LATEST ? l : { ...l, settings: { ...l.settings, newsSeen: LATEST } })); }, [update]);
+  useEffect(() => { update((l) => seeNews(l, LATEST)); }, [update]);
   const KIND: Record<ChangeKind, { label: string; bg: string; fg: string }> = {
     new: { label: 'New', bg: c.brand, fg: c.onAccent },
     better: { label: 'Better', bg: c.accentSoft, fg: c.accent },

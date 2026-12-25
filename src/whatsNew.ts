@@ -6,10 +6,18 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
-  { date: '2026-12-25', title: 'A bolder Uplift, step one', changes: [
+  { date: '2026-12-26', title: 'A bolder Uplift, step one', changes: [
     { kind: 'better', icon: 'color-palette-outline', title: 'Mint means go', text: 'Mint now marks the next thing to do and your gains. The tab or filter you’ve picked is dark instead, so the main button stands out.' },
     { kind: 'better', icon: 'text-outline', title: 'Bolder headings and numbers', text: 'Titles, figures and buttons are heavier and quicker to read at a glance. More screens follow in the next updates.' },
     { kind: 'fixed', icon: 'contrast-outline', title: 'Easier to read', text: 'Planned numbers in a workout, grey text and red buttons are darker, so you can read them in daylight.' },
+  ] },
+  { date: '2026-12-25', title: 'Swipe, log, relax', changes: [
+    { kind: 'new', icon: 'trash-outline', title: 'Swipe a set away', text: 'Not doing that last set? Swipe it left to remove it, and tap Undo if you didn’t mean to. Sets you’ve ticked stay put.' },
+    { kind: 'better', icon: 'time-outline', title: 'End times fill themselves in', text: 'Log a past swim that started at 6:30 and took 74 minutes, and it ends at 7:44. Set the end yourself and Uplift leaves it alone.' },
+    { kind: 'fixed', icon: 'sparkles-outline', title: 'Old news stays gone', text: 'Updates you’ve already seen no longer come back on Home, and a new one shows for a week at most. They’re all still in Settings.' },
+    { kind: 'fixed', icon: 'cloud-done-outline', title: 'No false backup warnings', text: 'Being offline no longer counts as a failed online backup. Uplift tries again when you’re back online, and only warns you if backups have really been failing for over a day.' },
+    { kind: 'fixed', icon: 'log-in-outline', title: 'Stay signed in to online backup', text: 'Having Uplift open in two tabs could sign you out. It doesn’t any more.' },
+    { kind: 'better', icon: 'refresh-outline', title: 'Updates reach you sooner', text: 'If you leave Uplift open in the background, it picks up a new version when you come back to Home. Never during a workout.' },
   ] },
   { date: '2026-12-05', title: 'Backed up while you sleep', changes: [
     { kind: 'new', icon: 'cloud-outline', title: 'Online backup (optional)', text: 'Turn it on in Settings with your email and a 6-digit code. Uplift then backs up once a day when you open it. On a new phone, sign in to restore. Photos stay on your phone.' },

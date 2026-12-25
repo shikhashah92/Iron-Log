@@ -1,10 +1,10 @@
 // The workout itself: the set table shared by the live workout and "Edit workout", and the start / finish flow.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  addSetTo, addWarmups, elapsed, fmtDur, lastNote, leaveSuperset, pace, restsAfter, setNote, supersetWithNext, warmupsFor, delSetFrom, differsFromTemplate, duration, finishWorkout, fmtSet, getEx, INTENSITIES, isForgotten, isTimed, lastEntry, moveExercise, num, plural, putTemplate,
+  addSetTo, addWarmups, elapsed, fmtDur, lastNote, leaveSuperset, pace, restsAfter, setNote, supersetWithNext, warmupsFor, delSetFrom, differsFromTemplate, duration, finishWorkout, fmtSet, getEx, INTENSITIES, isForgotten, isTimed, lastEntry, moveExercise, num, plural, putSetBack, putTemplate,
   putWorkout, removeExercise, repeatWorkout, swapAlt, setKind, setLabels, setRpe, setTime, setValue, startWorkout, templateFrom, today, toggleDone, inUnit, isEmptySet, twoDb,
   type Log, type SetRow, type WeightUnit, type Workout,
 } from './model';
@@ -93,6 +93,13 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
   const { c } = useTheme();
   const edit = useEditWorkout(workout.id);
   const [opened, setOpened] = useState<number[]>([]); // finished exercises tapped open again
+  // The set just swiped out, for a few seconds. Kept here, not in its table: that folds away if every set left is ticked.
+  const [gone, setGone] = useState<{ i: number; exerciseId: string; j: number; set: SetRow; label: string } | null>(null);
+  useEffect(() => {
+    if (!gone) return;
+    const t = setTimeout(() => setGone(null), 6000);
+    return () => clearTimeout(t);
+  }, [gone]);
   const lift = (id: string) => { const x = getEx(v, id); return !isTimed(x) && x.metric !== 'secs' && x.weightType !== 'bodyweight'; };
   const anyNew = live && workout.exercises.some((e) => lift(e.exerciseId) && !lastEntry(v, e.exerciseId, workout.id));
   return (
@@ -206,7 +213,8 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
                 </Pressable>
               );
             })()}
-            <SetTable workout={workout} i={i} prev={prev?.sets ?? []} live={live} restSecs={log.settings.restSecs} />
+            <SetTable workout={workout} i={i} prev={prev?.sets ?? []} live={live} restSecs={log.settings.restSecs}
+              onSwiped={(j, set, label) => setGone({ i, exerciseId: e.exerciseId, j, set, label })} />
             {live && (ex.yoga === 'hold' || ex.metric === 'secs') && (() => {
               const j = e.sets.findIndex((x) => x.done === false && x.r > 0);
               if (j < 0) return null;
@@ -218,7 +226,11 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
                 { secs: set.r, label: rounds > 1 ? `Hold · ${k + 1} of ${rounds}` : 'Hold' }]).flat()];
               return (
                 <Button title={`Time it: ${rounds > 1 ? `${rounds} × ` : ''}${fmtDur(set.r)}${sides && rounds > 1 ? ', sides' : ''}`} icon="timer-outline" kind="secondary" style={{ minHeight: 40, marginTop: space.sm }}
-                  onPress={() => startSteps(steps, () => edit((w) => (w.exercises[i]?.sets[j]?.done === false ? toggleDone(w, i, j, ex.yoga === 'rounds').workout : w)))} />
+                  onPress={() => startSteps(steps, () => edit((w) => {
+                    // The same set, even if one above it was removed meanwhile; none if it was itself removed.
+                    const now = w.exercises[i]?.sets ?? [], same = now.indexOf(set), k = same < 0 && now.length === e.sets.length ? j : same;
+                    return now[k]?.done === false ? toggleDone(w, i, k, ex.yoga === 'rounds').workout : w;
+                  }))} />
               );
             })()}
             {ex.kind === 'cardio' && (() => { const d = e.sets.reduce((t, x) => t + x.w, 0), secs = e.sets.reduce((t, x) => t + x.r, 0); const p = pace(d, secs); return p ? <T v="small" style={{ marginTop: 4 }}>Pace {p}</T> : null; })()}
@@ -230,11 +242,94 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
           </Card>
         );
       })}
+      {gone && (
+        // Sticks to the bottom of the screen while there's more list below; at the end of the list it has its own space.
+        <View accessibilityLiveRegion="polite" style={[st.undo as object, { backgroundColor: c.card, borderColor: c.border }]}>
+          <T numberOfLines={1} style={{ flex: 1 }}>{gone.label} removed</T>
+          <Button title="Undo" icon="arrow-undo" kind="ghost" style={{ minHeight: 44, paddingHorizontal: space.md }}
+            onPress={() => { saveTyping(); edit((w) => putSetBack(w, gone.i, gone.exerciseId, gone.j, gone.set)); setGone(null); }} />
+        </View>
+      )}
     </>
   );
 }
 
-function SetTable({ workout, i, prev, live, restSecs }: { workout: Workout; i: number; prev: SetRow[]; live: boolean; restSecs: number }) {
+/** Save a number still being typed (fields save on blur) before sets change places. */
+const saveTyping = () => (document.activeElement as HTMLElement | null)?.blur();
+
+const SLOP = 8, REMOVE_AT = 0.4; // px before a move is a swipe or a scroll; the share of its width a row must travel to go
+/**
+ * A row that can be swiped left to remove it. It follows the finger once the move is clearly sideways (up and down still
+ * scrolls), springs back from a short swipe, and slides out from a long one. `on` false: it stays put.
+ */
+function SwipeRow({ on, onRemove, children }: { on: boolean; onRemove: () => void; children: ReactNode }) {
+  const { c } = useTheme();
+  const [row, setRow] = useState<{ mode: 'rest' | 'drag' | 'back' | 'out'; dx: number; past: boolean }>({ mode: 'rest', dx: 0, past: false });
+  const drag = useRef<{ id: number; x: number; y: number; width: number; focused: Element | null; swiping: boolean } | null>(null);
+  const swiped = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  function down(e: PointerEvent<HTMLDivElement>) {
+    if (!e.isPrimary) return;
+    swiped.current = false;
+    drag.current = on && e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, width: e.currentTarget.offsetWidth, focused: document.activeElement, swiping: false } : null;
+  }
+  function move(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    if (!d.swiping) {
+      const x = e.clientX - d.x, y = Math.abs(e.clientY - d.y);
+      if (Math.max(Math.abs(x), y) < SLOP) return;
+      if (x > 0 || -x <= y) { drag.current = null; return; } // a scroll, or the other way
+      d.swiping = swiped.current = true;
+      d.x = e.clientX; // from here, so the row doesn't jump
+      e.currentTarget.setPointerCapture(e.pointerId);
+      // A mouse focuses a field as it's pressed: undo that, unless you were already typing in it. On the next tick, as
+      // the field's own select-on-focus (`selectAll`) is waiting for that too, and would focus it again.
+      const now = document.activeElement;
+      if (now !== d.focused && e.currentTarget.contains(now)) setTimeout(() => (now as HTMLElement).blur(), 0);
+    }
+    const dx = Math.min(0, e.clientX - d.x);
+    setRow({ mode: 'drag', dx, past: -dx >= d.width * REMOVE_AT });
+  }
+  function end(e: PointerEvent<HTMLDivElement>) {
+    const d = drag.current;
+    if (!d || e.pointerId !== d.id) return;
+    drag.current = null;
+    if (!d.swiping) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (e.type === 'pointerup' && row.past && on) {
+      saveTyping();
+      if (still) return onRemove();
+      setRow({ mode: 'out', dx: -d.width, past: true });
+      timer.current = setTimeout(onRemove, 180);
+    } else setRow({ mode: still || !row.dx ? 'rest' : 'back', dx: 0, past: false });
+  }
+  const { mode, dx, past } = row;
+  return (
+    <div onPointerDown={down} onPointerMove={move} onPointerUp={end} onPointerCancel={end}
+      // A mouse swipe ends in a click on whatever it started on: not a tap (a click from the keyboard has no `detail`).
+      onClickCapture={(e) => { if (swiped.current && e.detail) { e.stopPropagation(); e.preventDefault(); } }}
+      onTransitionEnd={() => { if (mode === 'back') setRow({ mode: 'rest', dx: 0, past: false }); }}
+      style={{ position: 'relative', touchAction: on ? 'pan-y' : undefined,
+        ...(mode === 'rest' ? {} : { overflow: 'hidden', borderRadius: radius.sm, maxHeight: mode === 'out' ? 0 : 80 }), ...(mode === 'out' ? { pointerEvents: 'none', transition: 'max-height 180ms ease-in' } : {}) }}>
+      {mode !== 'rest' && (
+        <div aria-hidden style={{ position: 'absolute', inset: `0 0 0 ${radius.sm}px`, backgroundColor: c.danger, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 6, paddingRight: space.lg }}>
+          <Ionicons name={past ? 'trash' : 'trash-outline'} size={20} color={c.card} />
+          <T style={{ fontWeight: '700', fontSize: 15 }} color={c.card}>Delete</T>
+        </div>
+      )}
+      <div style={mode === 'rest' ? undefined : { position: 'relative', backgroundColor: c.card, transform: `translateX(${dx}px)`, transition: mode === 'drag' ? undefined : 'transform 180ms ease-out' }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
+  workout: Workout; i: number; prev: SetRow[]; live: boolean; restSecs: number; onSwiped: (j: number, set: SetRow, label: string) => void;
+}) {
   const { v } = useLog();
   const { c } = useTheme();
   const edit = useEditWorkout(workout.id);
@@ -250,6 +345,8 @@ function SetTable({ workout, i, prev, live, restSecs }: { workout: Workout; i: n
   const cols = yoga ? ['Rounds', reps] : isTimed(ex) ? [reps, unit] : [unit, reps];
   const roundsCount = ex.yoga === 'rounds'; // Surya Namaskar: rounds alone can be ticked
   const minus = ex.weightType === 'bodyweight';
+  // Rows are keyed by position, so after a swipe they all start afresh: none inherits the removed row's offset or text.
+  const [swipes, setSwipes] = useState(0);
   let working = -1; // index into last time's sets, matching by position
 
   async function setMenu(j: number) {
@@ -266,6 +363,15 @@ function SetTable({ workout, i, prev, live, restSecs }: { workout: Workout; i: n
       const r = await menu('How hard was that set?', [...opts.map((n) => ({ label: `RPE ${n}: ${n === 10 ? 'nothing left' : n >= 9.5 ? 'maybe one more' : `${10 - Math.floor(n)} more rep${10 - Math.floor(n) === 1 ? '' : 's'} in the tank`}` })), { label: 'Clear' }]);
       if (r !== null) edit((w) => setRpe(w, i, j, r < opts.length ? opts[r] : undefined));
     } else if (pick === del) edit((w) => delSetFrom(w, i, j));
+  }
+  function swipeOut(j: number) {
+    edit((w) => {
+      const set = w.exercises[i]?.sets[j];
+      if (set?.done !== false) return w; // ticked meanwhile (a timed hold): it's logged, so it stays
+      onSwiped(j, set, set.kind === 'W' ? 'Warm-up' : set.kind === 'D' ? 'Drop set' : `Set ${labels[j]}`);
+      return delSetFrom(w, i, j);
+    });
+    setSwipes((n) => n + 1);
   }
   function tick(j: number) {
     // Decide from the saved set, not this render's copy: a number typed a moment ago may have only just been saved.
@@ -301,7 +407,8 @@ function SetTable({ workout, i, prev, live, restSecs }: { workout: Workout; i: n
         const hint = !done && !s.typed; // last time's numbers, shown grey until you type or tick
         const bg = live && done ? c.goodSoft : 'transparent';
         return (
-          <View key={j} style={[st.row, { backgroundColor: bg, borderRadius: radius.sm }]}>
+          <SwipeRow key={`${swipes}-${j}`} on={live && !done} onRemove={() => swipeOut(j)}>
+          <View style={[st.row, { backgroundColor: bg, borderRadius: radius.sm }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Set ${labels[j]}: change type or delete`} onPress={() => setMenu(j)} style={st.setCol}>
               <T style={{ fontFamily: sans, fontWeight: '600', textAlign: 'center', color: s.kind === 'W' ? c.warnText : s.kind === 'D' ? c.accent : c.text }}>{labels[j]}</T>
               {s.rpe ? <T style={{ fontSize: 9, lineHeight: 11, textAlign: 'center' }} color={c.muted}>@{num(s.rpe)}</T> : null}
@@ -340,6 +447,7 @@ function SetTable({ workout, i, prev, live, restSecs }: { workout: Workout; i: n
               </Pressable>
             )}
           </View>
+          </SwipeRow>
         );
       })}
     </View>
@@ -376,6 +484,8 @@ const st = StyleSheet.create({
   cell: { flex: 1, minWidth: 0 }, // minWidth: web inputs otherwise refuse to shrink below ~20 characters
   input: { minHeight: 44, borderWidth: 1.5, borderRadius: radius.sm, textAlign: 'center', fontFamily: sans, fontSize: 18, fontWeight: '500' },
   tick: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  undo: { position: 'sticky', bottom: space.sm, zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md, paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs,
+    borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' } as object,
   more: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
 });
 

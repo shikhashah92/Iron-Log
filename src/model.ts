@@ -109,7 +109,8 @@ export interface Workout {
   pausedAt?: number;
   /** What the template asked for when it started (exercise and set count), to offer "update the template?" at Finish. */
   planned?: TemplateExercise[];
-  source?: 'strong'; updatedAt: number;
+  /** Imported from Strong, or logged afterwards ("Past"). Absent: recorded live. */
+  source?: 'strong' | 'past'; updatedAt: number;
 }
 /** Derived per exercise per workout (only logged sets): what history, charts and records read. */
 export interface Entry { profileId: string; date: string; exerciseId: string; sets: SetRow[]; updatedAt: number; workoutId: string; startedAt: number }
@@ -208,6 +209,13 @@ export function newLog(name = 'Me', now = Date.now()): Log {
     settings: { theme: 'system', restSecs: 90, currentProfileId: p.id, newsSeen: LATEST },
   };
 }
+
+// ---- what's new ----
+/** Mark releases up to `date` as seen. Never moves back: an older cached app, or an older backup, can come after a newer one. */
+export const seeNews = (l: Log, date: string | undefined): Log =>
+  (!date || date <= (l.settings.newsSeen ?? '') ? l : { ...l, settings: { ...l.settings, newsSeen: date } });
+/** Show the newest release on Home? Only if neither it nor a newer one was seen, and for its first week. */
+export const newsDue = (seen: string | undefined, day = today(), latest = LATEST) => latest > (seen ?? '') && day <= addDays(latest, 7);
 
 // ---- reading one person's data ----
 /** The current person's slice of the log. Every screen works on this, so profiles never mix. */
@@ -548,6 +556,11 @@ export const backupDue = (l: Log, now = Date.now()) =>
   needsBackupNudge(l, now) || (!l.settings.lastBackupAt && l.settings.backupChoice !== 'local' && l.workouts.filter((w) => !w.active).length >= 3);
 /** Online backup today? Yes if there's none yet, or the last one was on an earlier day (phone's local time). */
 export const onlineBackupDue = (lastAt: number | undefined, now = Date.now()) => !lastAt || dayKey(new Date(lastAt)) !== dayKey(new Date(now));
+/** Online backup errors in a row: the latest, and when the first one was (`since`). Cleared by a backup that works. */
+export interface BackupError { at: number; since?: number; message: string }
+export const nextBackupError = (prev: BackupError | undefined, message: string, now = Date.now()): BackupError => ({ at: now, since: prev?.since ?? now, message });
+/** Worth a warning: it was still failing a day after it first failed. One bad try after days away isn't. */
+export const backupFailing = (e: BackupError | undefined) => !!e && e.at - (e.since ?? e.at) > 86400_000;
 export function needsBackupNudge(l: Log, now = Date.now(), days = 7): boolean {
   const last = l.settings.lastBackupAt ?? 0;
   const changed = l.workouts.filter((w) => !w.active && w.updatedAt > last);
@@ -627,8 +640,27 @@ export function repeatWorkout(l: Log, from: Workout, now = Date.now()): Log {
   const exercises = from.exercises.map((e) => ({ exerciseId: e.exerciseId, sets: planSets(v, e.exerciseId, e.sets.length), ...(e.group !== undefined ? { group: e.group } : {}) }));
   return putWorkout(started, { ...w, name: from.name, exercises }, now);
 }
+/** Every edit to a workout is saved through here, so a past activity's end time follows its sets and start (see `autoEnd`). */
 export const putWorkout = (l: Log, w: Workout, now = Date.now()): Log =>
-  ({ ...l, workouts: l.workouts.map((x) => (x.id === w.id ? { ...w, updatedAt: now } : x)) });
+  ({ ...l, workouts: l.workouts.map((x) => (x.id === w.id ? { ...autoEnd(l, x, w, now), updatedAt: now } : x)) });
+/** How long a workout's sets took, in ms, if they say so: undefined with a lift in it, whose sets have no length. */
+const timedMs = (v: View, w: Pick<Workout, 'exercises'>): number | undefined => {
+  const exs = w.exercises.map((e) => ({ ex: getEx(v, e.exerciseId), sets: e.sets }));
+  return exs.every(({ ex }) => isTimed(ex)) ? exs.reduce((t, { ex, sets }) => t + sets.reduce((u, s) => u + secsOf(ex, s), 0), 0) * 1000 : undefined;
+};
+const HOUR = 3_600_000; // a past workout's length until its sets say otherwise
+/**
+ * A past workout of timed exercises only ends when its sets add up to (never past now), while its end is still automatic:
+ * where the last save would have put it. One you set is anywhere else and stays. Recorded live, the end is always real,
+ * and the times can't show that (finished within the hour, it looks like an untouched hour cut off at now): hence `source`.
+ */
+function autoEnd(l: Log, old: Workout, w: Workout, now: number): Workout {
+  if (w.source !== 'past' || old.endedAt === undefined || w.endedAt === undefined) return w;
+  if (w.endedAt !== old.endedAt && w.startedAt === old.startedAt) return w; // the end itself was just changed
+  const v = viewOf(l), total = timedMs(v, w);
+  const wasAuto = old.endedAt === Math.min(old.startedAt + (timedMs(v, old) || HOUR), old.updatedAt);
+  return total === undefined || !wasAuto ? w : { ...w, endedAt: Math.max(w.startedAt, Math.min(w.startedAt + (total || HOUR), now)) };
+}
 /**
  * Move a workout in time: never into the future, its day follows the start, the end never comes before the start,
  * and a name the app gave it ("Morning Workout") follows the new time.
@@ -648,7 +680,7 @@ export function togglePause(w: Workout, now = Date.now()): Workout {
 }
 /** A workout you forgot to log: already finished, empty, an hour long. Fill it in on "Edit workout". */
 export function logPastWorkout(l: Log, startedAt: number, now = Date.now()): { log: Log; id: string } {
-  const w: Workout = { id: newId('w'), profileId: pidOf(l), date: dayKey(new Date(startedAt)), name: timeOfDayName(startedAt), startedAt, endedAt: startedAt + 3_600_000, exercises: [], updatedAt: now };
+  const w: Workout = { id: newId('w'), profileId: pidOf(l), date: dayKey(new Date(startedAt)), name: timeOfDayName(startedAt), startedAt, endedAt: startedAt + HOUR, exercises: [], source: 'past', updatedAt: now };
   return { log: { ...l, workouts: [...l.workouts, w] }, id: w.id };
 }
 export const delWorkout = (l: Log, id: string): Log => ({ ...l, workouts: l.workouts.filter((w) => w.id !== id) });
@@ -676,7 +708,7 @@ export function finishWorkout(l: Log, id: string, markDone: boolean, now = Date.
   const { active: _a, ...rest } = w;
   const end = Math.max(now, w.startedAt);
   // Logged after the fact (a 45-minute class entered in a minute): the workout lasted as long as its activities.
-  const timed = exercises.every((e) => isTimed(getEx(v, e.exerciseId))) ? exercises.reduce((t, e) => t + e.sets.reduce((u, s) => u + secsOf(getEx(v, e.exerciseId), s), 0), 0) * 1000 : 0;
+  const timed = timedMs(v, { exercises }) ?? 0;
   const done: Workout = { ...rest, exercises, startedAt: Math.min(w.startedAt, end - timed), endedAt: end, updatedAt: now };
   return { log: { ...l, workouts: l.workouts.map((x) => (x.id === id ? done : x)) }, workout: done };
 }
@@ -788,6 +820,11 @@ export const addSetTo = (w: Workout, i: number, done = false): Workout => mapEx(
   return { ...e, sets: [...e.sets, row] };
 });
 export const delSetFrom = (w: Workout, i: number, j: number): Workout => mapEx(w, i, (e) => ({ ...e, sets: e.sets.filter((_, k) => k !== j) }));
+/** Undo a removed set: back at position `j` of the exercise it came from (found by id, in case exercises moved meanwhile). */
+export function putSetBack(w: Workout, i: number, exerciseId: string, j: number, set: SetRow): Workout {
+  const at = w.exercises[i]?.exerciseId === exerciseId ? i : w.exercises.findIndex((e) => e.exerciseId === exerciseId);
+  return at < 0 ? w : mapEx(w, at, (e) => ({ ...e, sets: [...e.sets.slice(0, j), set, ...e.sets.slice(j)] }));
+}
 /** `minus`: a negative weight means something here (assistance on a bodyweight exercise); elsewhere it can't be below 0. */
 /** `u`: the weight was typed in this unit (stored in kg). Leave it out for anything that isn't a weight (km, rounds). */
 export function setValue(w: Workout, i: number, j: number, field: 'w' | 'r', raw: string, minus = false, u?: WeightUnit): Workout {

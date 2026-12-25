@@ -86,6 +86,7 @@ export default function StartWorkout() {
             let id = '';
             update((l) => { const r = logPastWorkout(l, Date.now() - 86_400_000); id = r.id; return r.log; });
             router.push({ pathname: '/edit-workout', params: { id } });
+            router.push({ pathname: '/picker', params: { workout: id } }); // it's empty: first, what did you do?
           }],
         ] as [keyof typeof Ionicons.glyphMap, string, string, () => void][]).map(([icon, title, sub, go]) => (
           <Pressable key={title} accessibilityRole="button" accessibilityLabel={`${title}: ${sub}`} onPress={go}

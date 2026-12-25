@@ -6,7 +6,7 @@ import { useLog, useTheme } from '../../store';
 import { useWorkoutFlow } from '../../workout';
 import { useBackup } from '../../backupActions';
 import { cloudAvailable, useCloud } from '../../cloud';
-import { duration, elapsed, fmtDur, fmtKg, fmtVolume, putProfile, putWorkout, startWorkout, upNext, viewOf, getEx, longDate, needsBackupNudge, plural, recentExIds, today, weekRecap, weekStart, weekStats, workoutStats } from '../../model';
+import { backupFailing, duration, elapsed, fmtDur, fmtKg, fmtVolume, putProfile, putWorkout, startWorkout, upNext, viewOf, getEx, longDate, needsBackupNudge, newsDue, plural, recentExIds, seeNews, today, weekRecap, weekStart, weekStats, workoutStats } from '../../model';
 import { fmtWeight, trendOf, weighInDue } from '../../body';
 import { workoutCalories } from '../../calories';
 import { Empty, ExRow, InstallNudge, Ring, Section, Stat, wantsInstall } from '../../components';
@@ -15,6 +15,7 @@ import { menu } from '../../io';
 import { Banner, BrandMark, Button, Card, Gap, Screen, T } from '../../ui';
 import { radius, sans, space } from '../../theme';
 import { useNow } from '../../timer';
+import { useNewRelease } from '../../pwa';
 import { LATEST, RELEASES } from '../../whatsNew';
 
 export default function Home() {
@@ -22,8 +23,9 @@ export default function Home() {
   const { c } = useTheme();
   const backup = useBackup();
   const cloud = useCloud();
-  // Online backup keeps failing (offline, server error): say so after a day without one, not on every hiccup.
-  const cloudFailed = cloud?.lastError && cloud.lastError.at - (cloud.lastAt ?? 0) > 86400_000 ? cloud.lastError : null;
+  // Online backup keeps failing: say so after a day of it, not on every hiccup. Being offline is never a failure (see cloud.ts).
+  const cloudFailed = cloud && backupFailing(cloud.lastError) ? cloud.lastError : null;
+  useNewRelease(log.workouts.some((w) => w.active));
   const iso = today();
   const week = weekStats(v, iso);
   const todays = v.workouts.filter((w) => w.date === iso && !w.active).reverse();
@@ -36,7 +38,7 @@ export default function Home() {
   const next = v.templates.find((t) => t.id === upNext(v, iso).templateId);
   // Setting up, one card at a time: install, then a weekly goal, then where backups go.
   const [install, setInstall] = useState(wantsInstall);
-  const setup = [install && 'install', !v.profile.weeklyGoal && 'goal', !log.settings.backupChoice && log.workouts.some((w) => !w.active) && 'backup']
+  const setup = [install && 'install', !v.profile.weeklyGoal && 'goal', cloud === null && !log.settings.backupChoice && log.workouts.some((w) => !w.active) && 'backup']
     .filter(Boolean) as ('install' | 'goal' | 'backup')[];
 
   return (
@@ -97,7 +99,7 @@ export default function Home() {
           <><Banner text="You’re signed out of online backup, so it isn’t running." action="Sign in" onPress={() => router.push('/online-backup')} /><Gap h={space.md} /></>
         ) : cloudFailed ? (
           <><Banner text={`Online backup hasn’t worked for a day: ${cloudFailed.message}`} action="Open" onPress={() => router.push('/online-backup')} /><Gap h={space.md} /></>
-        ) : needsBackupNudge(log) ? (
+        ) : cloud === null && needsBackupNudge(log) ? (
           <><Banner text="It’s been a week since your last backup." action="Back up" onPress={backup.exportLocked} /><Gap h={space.md} /></>
         ) : null}
 
@@ -281,9 +283,9 @@ function WelcomeBack() {
 function NewsCard() {
   const { log, update } = useLog();
   const { c } = useTheme();
-  if (log.settings.newsSeen === LATEST) return null;
+  if (!newsDue(log.settings.newsSeen)) return null;
   const r = RELEASES[0];
-  const seen = () => update((l) => ({ ...l, settings: { ...l.settings, newsSeen: LATEST } }));
+  const seen = () => update((l) => seeNews(l, LATEST));
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`What’s new: ${r.title}. Open`} onPress={() => router.push('/whats-new')}>
       <Card style={{ marginBottom: space.md, gap: 4, borderColor: c.brand, backgroundColor: c.accentSoft }}>

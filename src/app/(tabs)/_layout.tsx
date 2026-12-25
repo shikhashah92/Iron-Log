@@ -11,6 +11,7 @@ import { stopRest, useNow } from '../../timer';
 import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
 import { useForgottenWorkout } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
+import { useCloud } from '../../cloud';
 import { sans } from '../../theme';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -30,7 +31,7 @@ export default function TabsLayout() {
   const live = !!liveW;
   // A new person: onboarding's second step (optional), then the tour.
   const pending = !!log?.settings.setupPending;
-  const due = !!log && backupDue(log);
+  const due = useCloud() === null && !!log && backupDue(log); // as in Me
   useEffect(() => { if (pending) router.push({ pathname: '/about', params: { first: '1' } }); }, [pending]);
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
