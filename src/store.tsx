@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { dayKey, imgKey, newLog, today, viewOf, type Images, type Log, type View } from './model';
+import { dayKey, imgKey, newLog, seeNews, today, viewOf, type Images, type Log, type View } from './model';
 import { latestSnapshotAt, takeSnapshot, UNREADABLE } from './safety';
 import { signOut } from './cloud';
 import { parseBackup, parseImages, serialize } from './backup';
@@ -107,7 +107,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const store = useMemo<Store>(() => {
     // Swap in a whole new log (import / erase / undo) through the same queue; throws if it couldn't be saved.
-    const swap = async (next: Log, imgs: Images | undefined, reason = 'Before restore') => {
+    const swap = async (from: Log, imgs: Images | undefined, reason = 'Before restore') => {
+      const next = seeNews(from, ref.current.log?.settings.newsSeen); // an older backup doesn't bring back news already seen
       // The undo point must exist before anything is replaced: if it can't be written, stop (the caller shows why).
       const before = ref.current.log;
       if (before) await takeSnapshot(before, reason);

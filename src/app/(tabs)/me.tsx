@@ -7,6 +7,7 @@ import {
 } from '../../body';
 import { addDays, ageOn, backupDue, dateWithYear, dayKey, daysAgo, GENDERS, GOALS, imgKey, MEASURES, plural, today } from '../../model';
 import { useBackup } from '../../backupActions';
+import { useCloud } from '../../cloud';
 import { useLog, useTheme } from '../../store';
 import { notify } from '../../io';
 import { Empty, RANGES, rangeLabel, rangeStart, Section, Stat, TimeChart, type Range } from '../../components';
@@ -141,7 +142,8 @@ export default function Me() {
 function BackupDue() {
   const { log } = useLog();
   const backup = useBackup();
-  if (!backupDue(log)) return null;
+  const cloud = useCloud();
+  if (cloud !== null || !backupDue(log)) return null; // with online backup on, Home says so if it stops working
   const days = log.settings.lastBackupAt ? daysAgo(dayKey(new Date(log.settings.lastBackupAt)), today()) : null;
   return (
     <>
