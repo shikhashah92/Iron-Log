@@ -1169,6 +1169,32 @@ test('a past activity ends when its sets add up to, until you set the end yourse
   l = finishWorkout(l, active(l).id, true, at(D1) + 45 * min).log;
   l = putWorkout(l, setTime(l.workouts[0], 0, 0, '35'), now);
   assert.equal(l.workouts[0].endedAt, at(D1) + 45 * min);
+  // Whatever is taken out of a live one, its real length stays.
+  const live = (mins: number, swam: string, ...ids: string[]) => {
+    let x = startWorkout(newLog('Asha', 1), undefined, at(D1));
+    x = putWorkout(x, setTime(addExercises(active(x), viewOf(x), [swim, ...ids]), 0, 0, swam), at(D1));
+    if (ids.length) x = putWorkout(x, setValue(active(x), 1, 0, 'r', '8'), at(D1));
+    x = finishWorkout(x, active(x).id, true, at(D1) + mins * min).log;
+    return (...edits: ((w: Workout, v: ReturnType<typeof viewOf>) => Workout)[]) => {
+      const y = edits.reduce((m, fn) => putWorkout(m, fn(m.workouts[0], viewOf(m)), now), x).workouts[0];
+      return (y.endedAt! - y.startedAt) / min;
+    };
+  };
+  const mixed = live(45, '20', bench);
+  assert.equal(mixed((w) => removeExercise(w, 1)), 45, 'the lift removed');
+  assert.equal(mixed((w) => removeExercise(w, 1), (w) => setTime(w, 0, 0, '30')), 45, 'and the swim changed after');
+  assert.equal(mixed((w, v) => replaceExercise(w, v, 1, 'yoga-class', true)), 45, 'the lift replaced by an activity');
+  assert.equal(mixed((w) => removeExercise(w, 1), (w) => removeExercise(w, 0)), 45, 'every exercise removed');
+  assert.equal(live(45, '45')((w) => removeExercise(w, 0)), 45, 'every exercise removed, when it lasted as long as its swim');
+  // A past one begun under an hour ago looks the same, and does follow.
+  p = start();
+  p.edit(add(p.v(), swim, bench));
+  assert.equal(p.edit(moveTo(at(D2, '11:20'))), 40);
+  p.edit((w) => setTime(w, 0, 0, '20'));
+  assert.equal(p.edit((w) => removeExercise(w, 1), now + min), 20);
+  const kept = { ...sample() };
+  kept.workouts = [{ ...p.get(), profileId: kept.workouts[0].profileId }];
+  assert.equal(parseBackup(serialize(kept)).log.workouts[0].source, 'past', 'still known as one after a reload or a restore');
 });
 
 test('undo puts a removed set back in its place, with its numbers and type', () => {

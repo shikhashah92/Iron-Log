@@ -109,7 +109,8 @@ export interface Workout {
   pausedAt?: number;
   /** What the template asked for when it started (exercise and set count), to offer "update the template?" at Finish. */
   planned?: TemplateExercise[];
-  source?: 'strong'; updatedAt: number;
+  /** Imported from Strong, or logged afterwards ("Past"). Absent: recorded live. */
+  source?: 'strong' | 'past'; updatedAt: number;
 }
 /** Derived per exercise per workout (only logged sets): what history, charts and records read. */
 export interface Entry { profileId: string; date: string; exerciseId: string; sets: SetRow[]; updatedAt: number; workoutId: string; startedAt: number }
@@ -637,12 +638,12 @@ const timedMs = (v: View, w: Pick<Workout, 'exercises'>): number | undefined => 
 };
 const HOUR = 3_600_000; // a past workout's length until its sets say otherwise
 /**
- * A finished workout of timed exercises only ends when its sets add up to (never past now). Only while the end is still
- * automatic, which is read from the times themselves: it is where the last save would have put it. An end you set, or
- * one recorded live, is anywhere else and stays.
+ * A past workout of timed exercises only ends when its sets add up to (never past now), while its end is still automatic:
+ * where the last save would have put it. One you set is anywhere else and stays. Recorded live, the end is always real,
+ * and the times can't show that (finished within the hour, it looks like an untouched hour cut off at now): hence `source`.
  */
 function autoEnd(l: Log, old: Workout, w: Workout, now: number): Workout {
-  if (w.active || w.source || old.endedAt === undefined || w.endedAt === undefined) return w;
+  if (w.source !== 'past' || old.endedAt === undefined || w.endedAt === undefined) return w;
   if (w.endedAt !== old.endedAt && w.startedAt === old.startedAt) return w; // the end itself was just changed
   const v = viewOf(l), total = timedMs(v, w);
   const wasAuto = old.endedAt === Math.min(old.startedAt + (timedMs(v, old) || HOUR), old.updatedAt);
@@ -667,7 +668,7 @@ export function togglePause(w: Workout, now = Date.now()): Workout {
 }
 /** A workout you forgot to log: already finished, empty, an hour long. Fill it in on "Edit workout". */
 export function logPastWorkout(l: Log, startedAt: number, now = Date.now()): { log: Log; id: string } {
-  const w: Workout = { id: newId('w'), profileId: pidOf(l), date: dayKey(new Date(startedAt)), name: timeOfDayName(startedAt), startedAt, endedAt: startedAt + HOUR, exercises: [], updatedAt: now };
+  const w: Workout = { id: newId('w'), profileId: pidOf(l), date: dayKey(new Date(startedAt)), name: timeOfDayName(startedAt), startedAt, endedAt: startedAt + HOUR, exercises: [], source: 'past', updatedAt: now };
   return { log: { ...l, workouts: [...l.workouts, w] }, id: w.id };
 }
 export const delWorkout = (l: Log, id: string): Log => ({ ...l, workouts: l.workouts.filter((w) => w.id !== id) });
