@@ -104,7 +104,7 @@ export function Star({ id }: { id: string }) {
   const on = isFav(v, id);
   return (
     <Pressable accessibilityRole="button" aria-pressed={on} accessibilityLabel={on ? 'Remove from favorites' : 'Add to favorites'}
-      hitSlop={6} onPress={() => update((l) => toggleFav(l, id))} style={{ minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+      hitSlop={6} onPress={() => update((l) => toggleFav(l, id))} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={on ? 'star' : 'star-outline'} size={22} color={on ? c.accent : c.muted} />
     </Pressable>
   );
@@ -124,23 +124,19 @@ export function ExRow({ ex, right, actions, onPress, star = true, last }: {
     {star && <Star id={ex.id} />}
     <Pressable accessibilityRole="button" accessibilityLabel={ex.name} onPress={onPress ?? (() => openExercise(ex.id))}
       style={({ pressed }) => [st.row, { flex: 1 }, pressed && { opacity: 0.6 }]}>
-      {photo(ex.id) ? <Thumb uri={photo(ex.id)} /> : hasArt(ex.id) ? (
-        <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
-          <Illustration id={ex.id} size={40} />
+      {photo(ex.id) ? <Thumb uri={photo(ex.id)} size={56} /> : (
+        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
+          {hasArt(ex.id) ? <Illustration id={ex.id} size={50} /> : null /* the same tile with no drawing, so names line up */}
         </View>
-      ) : <View style={{ width: 44 }} /> /* same slot with no drawing, so names line up */}
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T numberOfLines={2} style={{ fontFamily: sans, fontWeight: '600', fontSize: 18, lineHeight: 21 }}>{ex.name}</T>
-        <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap' }}>
-          <Tag label={ex.group} />
-          {ex.equip ? <Tag label={ex.equip} /> : null}
-          {isCustom(v, ex.id) && <Tag label="Custom" tone="accent" />}
-        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T numberOfLines={2} style={{ fontWeight: '800', fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>{ex.name}</T>
+        <T v="small" numberOfLines={1} style={{ fontSize: 13 }}>{[ex.group, ex.equip].filter(Boolean).join(' · ')}{isCustom(v, ex.id) ? <T v="small" style={{ fontSize: 13, fontWeight: '800' }} color={c.text}> · Custom</T> : null}</T>
       </View>
       {right ?? (
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           {prev && <T v="mono" style={{ fontSize: 12 }}>{shortDate(prev.date)}</T>}
-          {best && <T style={{ fontFamily: sans, fontSize: 13 }}>{best}</T>}
+          {best && <T style={{ fontSize: 14, fontWeight: '800' }}>{best}</T>}
           <Spark id={ex.id} />
         </View>
       )}
@@ -418,7 +414,7 @@ export function RestBar({ bottom = 12, docked }: { bottom?: number; docked?: boo
 
 const st = StyleSheet.create({
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', pointerEvents: 'box-none' },
   fab: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' },
   rest: { width: '100%', maxWidth: MAX_WIDTH - 2 * space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm + 2, borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' },
@@ -490,17 +486,14 @@ export function InstallNudge({ onLater }: { onLater: () => void }) {
   const { c } = useTheme();
   const later = () => { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch { /* private mode: hide for this visit only */ } onLater(); };
   return (
-    <Card style={{ marginBottom: space.md, gap: space.sm, borderColor: c.accent }}>
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-        <Ionicons name="phone-portrait-outline" size={20} color={c.accent} />
-        <T style={{ fontWeight: '600', flex: 1 }}>Add Uplift to your Home Screen</T>
-      </View>
+    <View style={{ marginTop: space.md, gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, borderLeftWidth: 5, borderLeftColor: c.brand }}>
+      <T v="label" color={c.text}>Add Uplift to your Home Screen</T>
       <T v="small">It opens like an app, works offline, and keeps your data safer. Takes 20 seconds.</T>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button title="Show me how" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 40 }} />
-        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 40 }} />
+        <Button title="Show me how" kind="secondary" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 44 }} />
+        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 44 }} />
       </View>
-    </Card>
+    </View>
   );
 }
 
