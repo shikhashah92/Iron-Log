@@ -98,7 +98,7 @@ function Sessions({ top }: { top: ReactNode }) {
         <View style={{ flex: 1, paddingBottom: 12 }}>
           <T style={{ fontSize: 18, fontWeight: '800' }} color={p.text}>{goal ? `of ${goal} workouts` : wp.done === 1 ? 'workout' : 'workouts'}</T>
           <T style={{ fontSize: 14, fontWeight: '700' }} color={goal && wp.met ? p.gain : p.muted}>
-            {goal ? (wp.met ? 'Goal met' : `${wp.left} to go · ${wp.daysLeft ? `${plural(wp.daysLeft, 'day')} left` : 'last day'}`) : done.some((w) => w.date < mon) ? `${before} last week` : 'Your first week'}
+            {goal ? (wp.met ? 'Goal met' : `${wp.left} to go · ${wp.daysLeft ? `${plural(wp.daysLeft + 1, 'day')} left` : 'last day'}`) : done.some((w) => w.date < mon) ? `${before} last week` : 'Your first week'}
           </T>
         </View>
       </View>
