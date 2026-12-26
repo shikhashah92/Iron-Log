@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { View } from 'react-native';
+import type Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { fromFtIn, ftIn, parseHeight, planWarning, toKg } from '../body';
 import { addDays, GENDERS, GOALS, newId, putProfile, putWeighIn, withUnits, today, type Gender, type Goal, type Log } from '../model';
-import { useLog, useTheme } from '../store';
+import { useLog } from '../store';
 import { notify } from '../io';
 import { goBack } from '../components';
+import { Answer, Question, Quiet } from '../board';
 import { DateField, DobField } from '../DateField';
 import { startTour } from '../tour';
 import { Banner, Button, Chip, Field, Gap, Header, IconButton, Screen, Segmented, selectAll, T } from '../ui';
-import { font, radius, space } from '../theme';
+import { space } from '../theme';
 
 const parse = (t: string) => { const n = parseFloat(t.replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
@@ -24,7 +25,6 @@ export default function About() {
   const { first } = useLocalSearchParams<{ first?: string }>();
   const onboarding = first === '1';
   const { log, v, update } = useLog();
-  const { c } = useTheme();
   const [i, setI] = useState(0);
   const p = v.profile;
   const [units, setUnits] = useState(log.settings.units ?? { weight: 'kg' as const, length: 'cm' as const });
@@ -115,36 +115,9 @@ export default function About() {
       target: 'A target weight and date. Uplift plans a steady weekly pace and shows it against your trend.',
     }[step];
     return (
-      <Screen edges={['top', 'bottom']}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.lg, minHeight: 56 }}>
-          {i > 0 ? <IconButton icon="chevron-back" label="Back" onPress={() => setI(i - 1)} /> : <View style={{ width: 24 }} />}
-          <View accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: steps.length, now: i + 1 }} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: c.chip, overflow: 'hidden' }}>
-            <View style={{ width: `${((i + 1) / steps.length) * 100}%`, height: 6, backgroundColor: c.brand }} />
-          </View>
-          <Button title="Skip all" kind="ghost" onPress={done} style={{ minHeight: 40, paddingHorizontal: space.sm }} />
-        </View>
+      <Question key={step} step={i + 1} total={steps.length} title={Q} hint={hint} onBack={i > 0 ? () => setI(i - 1) : undefined} right={<Quiet title="Skip all" onPress={done} onSlab />}>
+        {step === 'goal' && GOALS.map((g) => <Answer key={g.id} icon={g.icon as keyof typeof Ionicons.glyphMap} label={g.label} on={goal === g.id} onPress={() => { setGoal(g.id); setI(i + 1); }} />)}
         <Gap h={space.xl} />
-        <T v="small" style={{ fontWeight: '600' }}>Your starting point · {i + 1} of {steps.length}</T>
-        <T v="h1" style={{ fontSize: font.h1 + 2, marginTop: space.xs }}>{Q}</T>
-        <T v="small" style={{ marginTop: space.xs }}>{hint}</T>
-        <Gap />
-        {step === 'goal' && (
-          <View style={{ gap: space.sm }}>
-            {GOALS.map((g) => {
-              const on = goal === g.id;
-              return (
-                <Pressable key={g.id} accessibilityRole="radio" aria-checked={on} accessibilityLabel={g.label}
-                  onPress={() => { setGoal(g.id); setI(i + 1); }}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 64, paddingHorizontal: space.lg, borderRadius: radius.md,
-                    borderWidth: 2, borderColor: on ? c.accent : c.border, backgroundColor: on ? c.accentSoft : c.card, opacity: pressed ? 0.8 : 1 })}>
-                  <Ionicons name={g.icon as keyof typeof Ionicons.glyphMap} size={24} color={c.accent} />
-                  <T style={{ flex: 1, fontSize: 18, fontWeight: '600' }}>{g.label}</T>
-                  {on && <Ionicons name="checkmark-circle" size={24} color={c.accent} />}
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
         {step === 'height' && (
           <View style={{ gap: space.md }}>
             <Segmented value={units.length} onChange={setLength} options={[{ id: 'cm', label: 'cm' }, { id: 'in', label: 'ft / in' }]} />
@@ -173,7 +146,7 @@ export default function About() {
         <Button title="Skip this question" kind="ghost" onPress={skipOne} style={{ marginTop: space.sm }} />
         <Gap />
         <T v="small" center>Saved only on this phone, like everything else.</T>
-      </Screen>
+      </Question>
     );
   }
 
