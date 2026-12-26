@@ -85,13 +85,17 @@ export function useWorkoutFlow() {
   return { start, finish, cancel };
 }
 
-/** The set to do next: the first unticked one, in order. Null when every set is ticked. */
+/**
+ * The set to do next: the first unticked one, in order. In a superset, the partner that is a round behind comes first, so
+ * its exercises alternate. Null when every set is ticked.
+ */
 export function currentSet(w: Workout): { i: number; j: number } | null {
-  for (let i = 0; i < w.exercises.length; i++) {
-    const j = w.exercises[i].sets.findIndex((x) => x.done === false);
-    if (j >= 0) return { i, j };
-  }
-  return null;
+  const open = w.exercises.map((e) => e.sets.findIndex((x) => x.done === false));
+  let i = open.findIndex((j) => j >= 0);
+  if (i < 0) return null;
+  const g = w.exercises[i].group;
+  if (g !== undefined) for (let k = i + 1; w.exercises[k]?.group === g; k++) if (open[k] >= 0 && open[k] < open[i]) i = k;
+  return { i, j: open[i] };
 }
 
 /** Tick or untick a set, from its row or from the dock. A ticked lifting set starts the rest timer. */
@@ -205,7 +209,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             {firstOfSuperset && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: space.xs }}>
                 <Ionicons name="link-outline" size={14} color={c.accent} />
-                <T v="label" style={{ fontSize: 11 }} color={c.accent}>Superset · back to back, rest after the last</T>
+                <T v="label" style={{ fontSize: 11 }} color={c.accent}>Superset · rest after the last</T>
               </View>
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
@@ -261,7 +265,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
                 ...(k ? [{ secs: 8, label: sides ? 'Switch sides' : 'Breathe' }] : []),
                 { secs: set.r, label: rounds > 1 ? `Hold · ${k + 1} of ${rounds}` : 'Hold' }]).flat()];
               return (
-                <Button title={`Time it: ${rounds > 1 ? `${rounds} × ` : ''}${fmtDur(set.r)}${sides && rounds > 1 ? ', sides' : ''}`} icon="timer-outline" kind="secondary" style={{ minHeight: 40, marginTop: space.sm }}
+                <Button title={`Time it: ${rounds > 1 ? `${rounds} × ` : ''}${fmtDur(set.r)}${sides && rounds > 1 ? ', sides' : ''}`} icon="timer-outline" kind="secondary" style={{ minHeight: 44, marginTop: space.sm }}
                   onPress={() => startSteps(steps, () => edit((w) => {
                     // The same set, even if one above it was removed meanwhile; none if it was itself removed.
                     const now = w.exercises[i]?.sets ?? [], same = now.indexOf(set), k = same < 0 && now.length === e.sets.length ? j : same;

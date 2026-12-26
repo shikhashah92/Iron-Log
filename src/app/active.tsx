@@ -142,7 +142,7 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
     };
     const btn = (d: number) => (
       <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Less' : 'More'} ${unit}: ${num(Math.abs(d))}`} onPress={() => bump(d)}
-        style={({ pressed }) => ({ width: 48, height: 60, borderRadius: 12, backgroundColor: c.slabSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        style={({ pressed }) => ({ width: 44, height: 60, borderRadius: 12, backgroundColor: c.slabSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
         <Ionicons name={d < 0 ? 'remove' : 'add'} size={26} color={c.onSlab} />
       </Pressable>
     );
@@ -150,7 +150,8 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
       <View style={{ flex, flexDirection: 'row', alignItems: 'center' }}>
         {btn(-by)}
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <T numberOfLines={1} style={{ fontSize: 32, lineHeight: 34, fontWeight: '900', letterSpacing: -1.3 }} color={c.onSlab}>{num(value)}</T>
+          {/* Smaller when it's long (102.5 kg, 100 reps), so it still fits a narrow phone. */}
+          <T numberOfLines={1} style={{ fontSize: num(value).length > (field === 'w' ? 4 : 2) ? 24 : 32, lineHeight: 34, fontWeight: '900', letterSpacing: -1.2 }} color={c.onSlab}>{num(value)}</T>
           <T v="label" style={{ fontSize: 11 }} color={c.slabMuted}>{unit}</T>
         </View>
         {btn(by)}
@@ -160,12 +161,12 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
 
   let body;
   if (rest !== null) {
-    const secs = Math.max(0, rest);
+    const secs = Math.max(0, rest), resting = restLabel === 'Rest'; // or a timed hold is counting
     body = (
       <View accessibilityRole="timer" accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
-          <T v="label" color={c.brand}>{rest > 0 ? restLabel : 'Go'}</T>
-          {what ? <T v="label" numberOfLines={1} style={{ flexShrink: 1 }} color={c.slabMuted}>Next · {what}</T> : null}
+          <T v="label" style={{ flexShrink: 0 }} color={c.brand}>{rest > 0 ? restLabel : 'Go'}</T>
+          {what && resting ? <T v="label" numberOfLines={1} style={{ flexShrink: 1 }} color={c.slabMuted}>Next · {what}</T> : null}
         </View>
         <T center style={{ fontSize: 84, lineHeight: 84, fontWeight: '900', letterSpacing: -3.5 }} color={rest > 0 ? c.onSlab : c.brand}>{Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</T>
         <View style={{ height: 6, borderRadius: 3, backgroundColor: c.slabSoft, overflow: 'hidden' }}>
@@ -174,7 +175,7 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
           {small('−15', () => adjustRest(-15), 'Rest 15 seconds less')}
           {small('+15', () => adjustRest(15), 'Rest 15 seconds more')}
-          {small(rest > 0 ? 'Skip rest' : 'Done', stopRest, 'Stop rest timer', 1)}
+          {small(rest <= 0 ? 'Done' : resting ? 'Skip rest' : 'Stop', stopRest, 'Stop rest timer', 1)}
         </View>
       </View>
     );
@@ -188,7 +189,7 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
           // A run, a class or a hold: its numbers are typed in the row above.
           ? <T v="title" color={c.onSlab}>{set.r > 0 || set.w > 0 ? fmtSet(set, ex, u) : 'Enter it in the row above'}</T>
           : (
-            <View style={{ flexDirection: 'row', gap: space.md }}>
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
               {stepper('w', inUnit(set.w, u), byW, ex.weightType === 'bodyweight' ? `+${u}` : u, 1.35, ex.weightType === 'bodyweight')}
               {stepper('r', set.r, ex.metric === 'secs' ? 5 : 1, ex.metric === 'secs' ? 'secs' : 'reps', 1)}
             </View>
