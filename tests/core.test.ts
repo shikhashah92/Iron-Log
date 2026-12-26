@@ -1273,6 +1273,13 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
   }
 });
 
+test('look: Bold survives a backup, and anything else is Calm', () => {
+  const l = newLog();
+  const back = (look: unknown) => parseBackup(serialize({ ...l, settings: { ...l.settings, look } as typeof l.settings })).log.settings.look;
+  assert.equal(back('bold'), 'bold');
+  for (const x of [undefined, 'calm', 'huge', 1]) assert.equal(back(x), undefined);
+});
+
 test('charts: round axis steps, week names, one unit per lift, and your best', async () => {
   const { niceTicks, weekLabel, plotOf, bestOf } = await import('../src/chart.ts');
   assert.deepEqual(niceTicks(79.6, 84.4), [80, 82, 84]);

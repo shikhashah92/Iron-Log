@@ -94,8 +94,8 @@ function Sessions({ top }: { top: ReactNode }) {
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-        <T style={fig(44)} color={p.text}>{wp.done}</T>
-        <View style={{ flex: 1, paddingBottom: 4 }}>
+        <T style={p.fig(44, 88)} color={p.text}>{wp.done}</T>
+        <View style={{ flex: 1, paddingBottom: p.by(4, 13) }}>
           <T style={{ fontSize: 16, fontWeight: '700' }} color={p.text}>{goal ? `of ${goal} workouts` : wp.done === 1 ? 'workout' : 'workouts'}</T>
           <T style={{ fontSize: 14, fontWeight: '700' }} color={goal && wp.met ? p.gain : p.muted}>
             {goal ? (wp.met ? 'Goal met' : `${wp.left} to go · ${wp.daysLeft ? `${plural(wp.daysLeft + 1, 'day')} left` : 'last day'}`) : done.some((w) => w.date < mon) ? `${before} last week` : 'Your first week'}
@@ -107,7 +107,7 @@ function Sessions({ top }: { top: ReactNode }) {
           const on = trained.has(d), picked = d === day;
           return (
             <Pressable key={d} disabled={!on} onPress={() => pickDay(d)} accessibilityRole="button" accessibilityLabel={`${longDate(d)}${on ? ', trained' : ''}`} aria-pressed={picked} aria-disabled={!on}
-              style={{ flex: 1, height: 48, borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? p.text : 'transparent',
+              style={{ flex: 1, height: p.by(48, 56), borderRadius: 10, alignItems: 'center', justifyContent: 'center', gap: 2, backgroundColor: on ? p.text : 'transparent',
                 borderWidth: picked ? 4 : 1, borderColor: picked ? p.muted : on || d === now ? p.text : p.soft }}>
               <T v="label" style={{ fontSize: 10 }} color={on ? p.onText : p.muted}>{LETTERS[i]}</T>
               <T style={{ fontSize: 15, fontWeight: '800' }} color={on ? p.onText : d === now ? p.text : p.muted}>{Number(d.slice(8))}</T>
@@ -219,8 +219,8 @@ function Trends({ top }: { top: ReactNode }) {
       {top}
       <T v="label" color={p.muted}>{fullMonth(now.slice(0, 7))} so far</T>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-        <T style={fig(44)} color={p.text}>{month.workouts}</T>
-        <View style={{ flex: 1, paddingBottom: 4 }}>
+        <T style={p.fig(44, 88)} color={p.text}>{month.workouts}</T>
+        <View style={{ flex: 1, paddingBottom: p.by(4, 13) }}>
           <T style={{ fontSize: 16, fontWeight: '700' }} color={p.text}>{month.workouts === 1 ? 'workout' : 'workouts'}</T>
           {head.note ? <T style={{ fontSize: 14, fontWeight: '700' }} color={head.gain ? p.gain : p.muted}>{head.note}<T style={{ fontSize: 14 }} color={p.muted}>{head.gain === undefined ? ', same day' : ` on ${prevName}, same day`}</T></T> : null}
         </View>
@@ -469,8 +469,8 @@ function Progress({ top }: { top: ReactNode }) {
       {top}
       <T v="label" color={p.muted}>Personal bests · last 30 days</T>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-        <T style={fig(44)} color={p.text}>{recs.length}</T>
-        <View style={{ flex: 1, paddingBottom: 4 }}>
+        <T style={p.fig(44, 88)} color={p.text}>{recs.length}</T>
+        <View style={{ flex: 1, paddingBottom: p.by(4, 13) }}>
           <T style={{ fontSize: 16, fontWeight: '700' }} color={p.text}>in {plural(recent.length, 'workout')}</T>
           <T style={{ fontSize: 14, fontWeight: '700' }} color={recs.length ? p.gain : p.muted}>{recs.length ? `▲ on ${plural(lifts, 'exercise')}` : 'Beat a lift and it counts here'}</T>
         </View>

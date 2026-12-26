@@ -120,6 +120,8 @@ export interface TemplateExercise { exerciseId: string; sets?: number; group?: n
 export interface Template { id: string; profileId: string; name: string; exercises: TemplateExercise[]; updatedAt: number; starter?: true }
 export interface Favorite { profileId: string; exerciseId: string; at: number }
 export interface Settings {
+  /** The cards at the top of screens: big and dark. Without it, calm. */
+  look?: 'bold';
   theme: Theme; restSecs: number; currentProfileId: string;
   lastBackupAt?: number;
   /** What the person chose: back up to a file, online backup, or keep everything on this device only. */

@@ -182,5 +182,5 @@ export function useLog(): Store & { log: Log; v: View; photo: (exerciseId: strin
 
 export function useTheme() {
   const { log } = useStore();
-  return useColors(log?.settings.theme ?? 'system');
+  return { ...useColors(log?.settings.theme ?? 'system'), bold: log?.settings.look === 'bold' };
 }

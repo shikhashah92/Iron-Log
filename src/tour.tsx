@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './store';
-import { figure, Outline, Quiet, useSlab } from './board';
+import { Outline, Quiet, useSlab } from './board';
 import { Button, MAX_WIDTH, T } from './ui';
 import { radius, space } from './theme';
 
@@ -55,7 +55,7 @@ export function TourOverlay({ inset }: { inset: number }) {
             <T v="label" color={p.muted}>{i + 1} of {STEPS.length}</T>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg }}>
-            <T style={{ ...figure(24), flex: 1 }} color={p.text}>{s.title}</T>
+            <T style={{ ...p.fig(24, 34), flex: 1 }} color={p.text}>{s.title}</T>
             <Ionicons name={s.icon} size={28} color={p.text} />
           </View>
           <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 23 }} color={p.text}>{s.body}</T>

@@ -10,6 +10,7 @@ import { useLog, useTheme } from '../store';
 import { useEditWorkout } from '../workout';
 import { Button, IconButton, MAX_WIDTH, T } from '../ui';
 import { radius, space } from '../theme';
+import { useSlab } from '../figures';
 
 const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 /** 0 → 1 over 0.6 s, for figures that count up as the screen opens. Straight to 1 when the phone asks for less motion. */
@@ -39,6 +40,7 @@ export default function Feeling() {
   const edit = useEditWorkout(id);
   const { v } = useLog();
   const { c } = useTheme();
+  const p = useSlab(), best = p.by(c.text, c.onAccent); // the text on the personal bests
   const w = v.workouts.find((x) => x.id === id && !x.active);
   const goal = v.profile.weeklyGoal ?? 0;
   const ms = w ? newMilestones(v, w, goal) : [];
@@ -60,10 +62,10 @@ export default function Feeling() {
   const change = stats && prevVol && stats.volume ? Math.round(((stats.volume - prevVol) / prevVol) * 100) : null;
   const up = useCountUp();
   const figure = (k: string, val: string, flex: number, first?: boolean, note?: string) => (
-    <View style={{ flex, paddingLeft: first ? 0 : space.md, borderLeftWidth: first ? 0 : 1, borderLeftColor: c.border }}>
-      <T numberOfLines={1} style={{ fontSize: 24, lineHeight: 26, fontWeight: '800', letterSpacing: -0.7 }} color={c.text}>{val}</T>
-      <T v="label" style={{ fontSize: 11, marginTop: 4 }} color={c.muted}>{k}</T>
-      {note ? <T style={{ fontSize: 12, fontWeight: '700', marginTop: 2 }} color={change! > 0 ? c.good : c.muted}>{note}</T> : null}
+    <View style={{ flex, paddingLeft: first ? 0 : space.md, borderLeftWidth: first ? 0 : 1, borderLeftColor: p.line }}>
+      <T numberOfLines={1} style={{ ...p.fig(24, 32) }} color={p.text}>{val}</T>
+      <T v="label" style={{ fontSize: 11, marginTop: 4 }} color={p.muted}>{k}</T>
+      {note ? <T style={{ fontSize: 12, fontWeight: '700', marginTop: 2 }} color={change! > 0 ? p.gain : p.muted}>{note}</T> : null}
     </View>
   );
   const head = (title: string, right?: string) => (
@@ -75,30 +77,30 @@ export default function Feeling() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <ScrollView style={{ flex: 1 }}>
-        <SafeAreaView edges={['top']} style={{ backgroundColor: c.card, borderBottomWidth: 1, borderBottomColor: c.border, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 }}>
+        <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.edge, borderBottomLeftRadius: 20, borderBottomRightRadius: 20 }}>
           <View style={[st.col, { padding: space.lg, paddingTop: space.sm }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginRight: -space.sm }}>
-              <T v="label" color={c.accent}>Workout complete</T>
-              <IconButton icon="close" label="Close" color={c.text} onPress={close} />
+              <T v="label" color={p.mint}>Workout complete</T>
+              <IconButton icon="close" label="Close" color={p.text} onPress={close} />
             </View>
             {w && stats && (
               <>
-                <T numberOfLines={3} style={{ fontSize: 32, lineHeight: 34, fontWeight: '800', letterSpacing: -1 }} color={c.text}>{w.name}</T>
+                <T numberOfLines={3} style={{ ...p.fig(32, w.name.length > 14 ? 40 : 56), ...(p.bold ? { textTransform: 'uppercase', marginTop: space.sm } : {}) }} color={p.text}>{w.name}</T>
                 <View style={{ flexDirection: 'row', marginTop: space.lg }}>
                   {figure('Time', w.endedAt ? duration(w.endedAt - w.startedAt) : '—', 1, true)}
                   {figure('Sets', String(Math.round(stats.sets * up)), 0.7)}
                   {stats.volume ? figure('Volume', fmtVolume(stats.volume * up, v.unit), 1.5, false, change !== null ? `${change > 0 ? '▲ +' : change < 0 ? '▼ ' : ''}${change}% on last time` : undefined) : null}
                 </View>
                 {recs.length > 0 && (
-                  <View style={[{ backgroundColor: c.accentSoft, borderRadius: radius.lg, padding: space.lg, marginTop: space.lg, gap: 4 }, !STILL && motion.rise]}>
+                  <View style={[{ backgroundColor: p.by(c.accentSoft, c.brand), borderRadius: radius.lg, padding: space.lg, marginTop: space.lg, gap: 4 }, !STILL && motion.rise]}>
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-                      <Ionicons name="trophy" size={18} color={c.text} />
-                      <T v="label" color={c.text}>{recs.length === 1 ? 'New personal best' : `${recs.length} new personal bests`}</T>
+                      <Ionicons name="trophy" size={18} color={best} />
+                      <T v="label" color={best}>{recs.length === 1 ? 'New personal best' : `${recs.length} new personal bests`}</T>
                     </View>
                     {[...new Set(recs.map((r) => r.exerciseId))].map((x) => (
                       <View key={x} style={{ marginTop: 4 }}>
-                        <T style={{ fontSize: 18, lineHeight: 22, fontWeight: '800', letterSpacing: -0.3 }} color={c.text}>{getEx(v, x).name}</T>
-                        <T style={{ fontSize: 15, fontWeight: '600' }} color={c.text}>{recs.filter((r) => r.exerciseId === x).map((r) => recordLabel(r, v.unit)).join(' · ')}</T>
+                        <T style={{ ...p.fig(18, 22) }} color={best}>{getEx(v, x).name}</T>
+                        <T style={{ fontSize: 15, fontWeight: '600' }} color={best}>{recs.filter((r) => r.exerciseId === x).map((r) => recordLabel(r, v.unit)).join(' · ')}</T>
                       </View>
                     ))}
                   </View>

@@ -39,7 +39,7 @@ export function SlabScreen({ slab, children }: { slab: ReactNode; children: Reac
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 180 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}><View style={[inner, { paddingTop: space.xs, paddingBottom: space.md }]}>{slab}</View></View>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.edge }}><View style={[inner, { paddingTop: p.by(space.xs, space.md), paddingBottom: p.by(space.md, space.lg) }]}>{slab}</View></View>
         <View style={inner}>{children}</View>
       </ScrollView>
     </View>
@@ -48,26 +48,28 @@ export function SlabScreen({ slab, children }: { slab: ReactNode; children: Reac
 /** The same slab inside a page. */
 export function SlabCard({ children }: { children: ReactNode }) {
   const p = useSlab();
-  return <View style={{ backgroundColor: p.bg, borderWidth: 1, borderColor: p.line, borderRadius: radius.lg, padding: space.lg }}>{children}</View>;
+  return <View style={{ backgroundColor: p.bg, borderWidth: 1, borderColor: p.edge, borderRadius: radius.lg, padding: space.lg }}>{children}</View>;
 }
 
 /** The logo at the top of Home (see BrandMark). */
 export function SlabBrand() {
-  const p = useSlab(), { dark } = useTheme();
+  const p = useSlab();
   const word: TextStyle = { fontSize: 24, fontWeight: '800', letterSpacing: -0.84 };
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Uplift" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-      <Image source={{ uri: dark ? 'brand/mark-reversed.svg' : 'brand/mark.svg' }} style={{ width: 32, height: 32 }} />
+      <Image source={{ uri: p.mark }} style={{ width: 32, height: 32 }} />
       <T style={word} color={p.text}>up<T style={word} color={p.mint}>lift</T></T>
     </View>
   );
 }
 
 /** A workout's name as the headline, smaller only when its longest word wouldn't fit. */
-export function BigName({ name, max = 32, pad = 0 }: { name: string; max?: number; pad?: number }) {
-  const w = useColumn(pad), p = useSlab();
+export function BigName({ name, inCard }: { name: string; inCard?: boolean }) {
+  const p = useSlab(), w = useColumn(inCard ? space.lg : 0), max = inCard ? p.by(28, 56) : p.by(32, 84);
   const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
-  return <T numberOfLines={2} style={{ ...figure(Math.floor(Math.min(max, w / (longest * 0.66)))), marginTop: 4 }} color={p.text}>{name}</T>;
+  // Bold is in capitals, and a long name wraps, so it steps down with the whole name too.
+  const loud = Math.min(max, w / (longest * 0.74), name.length > longest ? Math.max(name.length > 24 ? 34 : 48, w / (name.length * 0.7)) : max);
+  return <T numberOfLines={p.by(2, 3)} style={{ ...p.fig(Math.floor(Math.min(max, w / (longest * 0.66))), Math.floor(loud)), ...(p.bold ? { textTransform: 'uppercase' } : {}), marginTop: 4 }} color={p.text}>{name}</T>;
 }
 
 /** Why this workout is next. Small capitals only while it's short: a sentence reads better as one. */
@@ -99,11 +101,11 @@ function Blocks({ done, total }: { done: number; total: number }) {
 }
 
 /** The workout in progress: its clock, how far along it is, the next set, and Resume. */
-export function LiveSlab({ w, max = 44, pad = 0 }: { w: Workout; max?: number; pad?: number }) {
+export function LiveSlab({ w, inCard }: { w: Workout; inCard?: boolean }) {
   const { v } = useLog();
   const p = useSlab();
   const time = stopwatch(elapsed(w, useNow(!w.pausedAt)));
-  const width = useColumn(pad);
+  const width = useColumn(inCard ? space.lg : 0), max = inCard ? p.by(40, 64) : p.by(44, 84);
   const sets = w.exercises.flatMap((e) => e.sets), done = sets.filter((s) => s.done !== false).length;
   const at = w.exercises.find((e) => e.sets.some((s) => s.done === false));
   const j = at ? at.sets.findIndex((s) => s.done === false) : -1, set = at?.sets[j];
@@ -116,9 +118,9 @@ export function LiveSlab({ w, max = 44, pad = 0 }: { w: Workout; max?: number; p
         <T v="label" numberOfLines={1} style={{ flex: 1 }} color={p.mint}>{w.pausedAt ? 'Paused' : 'Live'} · {w.name}</T>
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6 }}>
-        <T style={figure(size)} color={p.text}>{time}</T>
+        <T style={p.fig(size, size)} color={p.text}>{time}</T>
         {sets.length ? <View style={{ alignItems: 'flex-end', paddingBottom: 6 }}>
-          <T style={figure(22)} color={p.text}>{done}<T style={{ ...figure(22), fontWeight: '500' }} color={p.muted}>/{sets.length}</T></T>
+          <T style={p.fig(22, 28)} color={p.text}>{done}<T style={{ ...p.fig(22, 28), fontWeight: '500' }} color={p.muted}>/{sets.length}</T></T>
           <T v="label" color={p.muted}>sets</T>
         </View> : null}
       </View>
@@ -128,7 +130,7 @@ export function LiveSlab({ w, max = 44, pad = 0 }: { w: Workout; max?: number; p
           Next: <T style={{ fontSize: 15, fontWeight: '700' }} color={p.text}>{getEx(v, at.exerciseId).name}</T>, set {j + 1}{isEmptySet(v, at.exerciseId, set) ? '' : ` · ${fmtSet(set, getEx(v, at.exerciseId), v.unit).replace('×', ' × ')}`}
         </>}
       </T>
-      <Button title="Resume workout" icon="play" onPress={() => router.push('/active')} style={{ marginTop: space.md }} />
+      <Button title="Resume workout" icon="play" onPress={() => router.push('/active')} style={{ minHeight: p.by(52, 60), marginTop: p.by(space.md, space.lg) }} />
     </>
   );
 }
@@ -136,7 +138,8 @@ export function LiveSlab({ w, max = 44, pad = 0 }: { w: Workout; max?: number; p
 /** What a template holds, for the slab: "6 exercises · Bench Press, Overhead Press, …". */
 export function SlabContents({ t }: { t: Template }) {
   const { v } = useLog();
-  return <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, marginTop: 2 }} color={useSlab().muted}>{plural(t.exercises.length, 'exercise')} · {exerciseNames(v, t)}</T>;
+  const p = useSlab();
+  return <T numberOfLines={p.by(1, 2)} style={{ fontSize: 15, lineHeight: 21, marginTop: p.by(2, space.sm) }} color={p.muted}>{plural(t.exercises.length, 'exercise')} · {exerciseNames(v, t)}</T>;
 }
 
 /** A section heading in small capitals. `right` is plain text; with `onPress` it's a button (44 px tall). */
