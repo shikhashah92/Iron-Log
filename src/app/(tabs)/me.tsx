@@ -69,7 +69,7 @@ export default function Me() {
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T numberOfLines={1} style={{ fontWeight: '800', fontSize: 18 }} color={slab.text}>{p.name}</T>
-              <T v="small" numberOfLines={1} color={slab.muted}>{[p.dob && `${ageOn(p.dob, iso)} years`, GENDERS.find((g) => g.id === p.gender)?.label, GOALS.find((g) => g.id === p.goal)?.label].filter(Boolean).join(' · ') || 'Add your details'}</T>
+              <T v="small" numberOfLines={2} color={slab.muted}>{[p.dob && `${ageOn(p.dob, iso)} years`, GENDERS.find((g) => g.id === p.gender)?.label, GOALS.find((g) => g.id === p.goal)?.label].filter(Boolean).join(' · ') || 'Add your details'}</T>
             </View>
           </Pressable>
           <Pressable accessibilityRole="button" accessibilityLabel="Switch profile" onPress={() => router.push('/profiles')} style={{ minHeight: 48, minWidth: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: space.sm }}>

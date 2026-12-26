@@ -202,7 +202,7 @@ function Trends({ top }: { top: ReactNode }) {
   const val = (w: (typeof weeks)[number]) => w[metric];
   const kg = (n: number) => fmtVolume(n, v.unit, '');
   const fmt = (n: number) => (metric === 'workouts' ? num(round1(n)) : metric === 'minutes' ? mins(Math.round(n)) : kg(n));
-  const short = (n: number) => (metric === 'minutes' && n >= 60 ? `${num(Math.round(n / 6) / 10)}h` : metric === 'volume' ? kg(n).replace(' lb', '') : fmt(n)); // fits over a bar
+  const short = (n: number) => (metric === 'minutes' && n >= 60 ? `${num(Math.round(n / 6) / 10)}h` : metric === 'volume' ? kg(n).replace(' lb', '').replace(/^\d\d+\.\d/, (x) => String(Math.round(Number(x)))) : fmt(n)); // fits over a bar
   const avg = weeks.slice(0, -1).reduce((t, w) => t + val(w), 0) / 11;
   // The line across the bars: your weekly goal for workouts, otherwise the average of the eleven weeks before this one.
   const toGoal = metric === 'workouts' && goal > 0, line = toGoal ? goal : avg;

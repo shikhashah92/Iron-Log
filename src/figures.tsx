@@ -69,7 +69,7 @@ export function Figures({ items, slab, style }: { items: Figure[]; slab?: boolea
   const { c } = useTheme();
   const p = useSlab();
   const [ink, quiet, rule, gain] = slab ? [p.text, p.muted, p.soft, p.gain] : [c.text, c.muted, c.border, c.good];
-  const size = Math.max(...items.map((x) => x.v.length)) > 7 ? 20 : 24;
+  const size = Math.max(...items.map((x) => x.v.length)) > 6 ? 20 : 24;
   return (
     <View style={[{ flexDirection: 'row', borderTopWidth: slab ? 1 : 2, borderTopColor: slab ? rule : ink, paddingTop: space.md }, style]}>
       {items.map((x, i) => (
