@@ -1,0 +1,92 @@
+// Scoreboard pieces for the screens about your numbers: the graphite slab with the one headline figure, section heads,
+// figures side by side under a rule, and a chart's key.
+import type { ReactNode } from 'react';
+import { ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useTheme } from './store';
+import { MAX_WIDTH, T } from './ui';
+import { radius, space } from './theme';
+
+/** The slab is graphite in light and near-black in dark, so its text colours are its own. `gain` is only for a gain or what's due now. */
+export function useSlab() {
+  const { dark } = useTheme();
+  return dark
+    ? { bg: '#0F1214', text: '#F7F7F5', onText: '#1D2125', muted: '#8B9299', soft: '#2B3136', gain: '#16E29A' }
+    : { bg: '#1D2125', text: '#F7F7F5', onText: '#1D2125', muted: '#9AA0A6', soft: '#343A40', gain: '#16E29A' };
+}
+
+/** A figure in the heaviest weight, as tall as its line. */
+export const fig = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.05), fontWeight: '900', letterSpacing: -0.045 * size });
+/** The biggest size (up to `max`) at which `text` fits `width`: heavy figures run about 0.62 em each. */
+export const fitFig = (text: string, max: number, width: number) => Math.min(max, Math.floor(width / (Math.max(1, text.length) * 0.62)));
+
+/** A scrolling screen led by a full-width slab. */
+export function SlabScreen({ slab, children, edges = [] }: { slab: ReactNode; children: ReactNode; edges?: 'bottom'[] }) {
+  const { c } = useTheme();
+  const p = useSlab();
+  const column: ViewStyle = { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space.lg };
+  return (
+    <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
+      <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg }} />
+      <ScrollView contentContainerStyle={{ paddingBottom: 180 }} keyboardShouldPersistTaps="handled">
+        <View style={{ backgroundColor: p.bg }}><View style={[column, { paddingTop: space.sm, paddingBottom: space.xl }]}>{slab}</View></View>
+        <View style={column}>{children}</View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+
+/** The same slab as a block inside a page. */
+export function SlabPanel({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const p = useSlab();
+  return <View style={[{ backgroundColor: p.bg, borderRadius: radius.lg, padding: space.lg }, style]}>{children}</View>;
+}
+
+/** A section's heading: small capitals, with a quiet note or a link on the right. */
+export function Head({ title, right }: { title: string; right?: ReactNode }) {
+  const { c } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginTop: space.xl, marginBottom: space.sm, minHeight: 24 }}>
+      <T v="label" color={c.text} style={{ flexShrink: 1 }}>{title}</T>
+      {typeof right === 'string' ? <T v="label" style={{ flexShrink: 1, textAlign: 'right' }}>{right}</T> : right}
+    </View>
+  );
+}
+
+export interface Figure { k: string; v: string; note?: string; gain?: boolean }
+/** Two to four figures in a row, split by rules: value, label, and how it compares. */
+export function Figures({ items, slab, style }: { items: Figure[]; slab?: boolean; style?: ViewStyle }) {
+  const { c } = useTheme();
+  const p = useSlab();
+  const [ink, quiet, rule, gain] = slab ? [p.text, p.muted, p.soft, p.gain] : [c.text, c.muted, c.border, c.good];
+  const size = Math.max(...items.map((x) => x.v.length)) > 7 ? 20 : 24;
+  return (
+    <View style={[{ flexDirection: 'row', borderTopWidth: slab ? 1 : 2, borderTopColor: slab ? rule : ink, paddingTop: space.md }, style]}>
+      {items.map((x, i) => (
+        <View key={x.k} style={{ flex: 1, minWidth: 0, paddingLeft: i ? space.md : 0, paddingRight: space.xs, borderLeftWidth: i ? 1 : 0, borderLeftColor: rule }}>
+          <T numberOfLines={1} style={fig(size)} color={ink}>{x.v}</T>
+          <T v="label" style={{ marginTop: 4, letterSpacing: 0.6 }} color={quiet}>{x.k}</T>
+          {x.note ? <T style={{ fontSize: 12, fontWeight: '700', marginTop: 2 }} color={x.gain ? gain : quiet}>{x.note}</T> : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** What each mark on a chart means, drawn as it's drawn there. */
+export function Legend({ items }: { items: { kind: 'dot' | 'line' | 'dash' | 'band' | 'best'; label: string; color: string }[] }) {
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: 4 }}>
+      {items.map((x) => (
+        <View key={x.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <svg width={18} height={10} aria-hidden>
+            {x.kind === 'dot' || x.kind === 'best' ? <circle cx={9} cy={5} r={x.kind === 'best' ? 4.5 : 3} fill={x.color} />
+              : x.kind === 'band' ? <rect width={18} height={10} rx={2} fill={x.color} />
+              : <line x1={1} x2={17} y1={5} y2={5} stroke={x.color} strokeWidth={x.kind === 'dash' ? 2 : 3} strokeDasharray={x.kind === 'dash' ? '4 3' : undefined} />}
+          </svg>
+          <T v="small" style={{ fontSize: 12 }}>{x.label}</T>
+        </View>
+      ))}
+    </View>
+  );
+}
