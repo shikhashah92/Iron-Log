@@ -98,7 +98,7 @@ function Sessions({ top }: { top: ReactNode }) {
         <View style={{ flex: 1, paddingBottom: 12 }}>
           <T style={{ fontSize: 18, fontWeight: '800' }} color={p.text}>{goal ? `of ${goal} workouts` : wp.done === 1 ? 'workout' : 'workouts'}</T>
           <T style={{ fontSize: 14, fontWeight: '700' }} color={goal && wp.met ? p.gain : p.muted}>
-            {goal ? (wp.met ? 'Goal met' : `${wp.left} to go · ${wp.daysLeft ? `${plural(wp.daysLeft, 'day')} left` : 'last day'}`) : `${before} last week`}
+            {goal ? (wp.met ? 'Goal met' : `${wp.left} to go · ${wp.daysLeft ? `${plural(wp.daysLeft, 'day')} left` : 'last day'}`) : done.some((w) => w.date < mon) ? `${before} last week` : 'Your first week'}
           </T>
         </View>
       </View>
@@ -202,7 +202,7 @@ function Trends({ top }: { top: ReactNode }) {
   const val = (w: (typeof weeks)[number]) => w[metric];
   const kg = (n: number) => fmtVolume(n, v.unit, '');
   const fmt = (n: number) => (metric === 'workouts' ? num(round1(n)) : metric === 'minutes' ? mins(Math.round(n)) : kg(n));
-  const short = (n: number) => (metric === 'minutes' && n >= 60 ? `${num(Math.round(n / 6) / 10)}h` : fmt(n)); // fits over a bar
+  const short = (n: number) => (metric === 'minutes' && n >= 60 ? `${num(Math.round(n / 6) / 10)}h` : metric === 'volume' ? kg(n).replace(' lb', '') : fmt(n)); // fits over a bar
   const avg = weeks.slice(0, -1).reduce((t, w) => t + val(w), 0) / 11;
   // The line across the bars: your weekly goal for workouts, otherwise the average of the eleven weeks before this one.
   const toGoal = metric === 'workouts' && goal > 0, line = toGoal ? goal : avg;
@@ -211,7 +211,8 @@ function Trends({ top }: { top: ReactNode }) {
   const hits = weeks.filter((w) => w.workouts >= goal).length;
   const BH = 132;
   // The change on last month: "▲ 2", in mint only when it's up.
-  const vs = (a: number, b: number, f: (n: number) => string) => (!a && !b ? {} : Math.round(a - b) === 0 ? { note: `Same as ${prevName}` } : { note: `${a > b ? '▲' : '▼'} ${f(Math.abs(a - b))}`, gain: a > b });
+  const started = v.workouts.some((w) => !w.active && w.date < first); // your first month has nothing to beat
+  const vs = (a: number, b: number, f: (n: number) => string) => (!started || (!a && !b) ? {} : Math.round(a - b) === 0 ? { note: `Same as ${prevName}` } : { note: `${a > b ? '▲' : '▼'} ${f(Math.abs(a - b))}`, gain: a > b });
   const head = vs(month.workouts, before.workouts, num);
   return (
     <SlabScreen slab={<>
@@ -230,7 +231,7 @@ function Trends({ top }: { top: ReactNode }) {
         { k: 'Streak', v: `${streak.current} wk`, note: streak.current ? (streak.best > streak.current ? `best ${streak.best}` : 'your best') : 'train this week' },
       ]} />
     </>}>
-      <Head title="Last 12 weeks" right={toGoal ? `Goal ${goal} a week` : `Average ${fmt(avg)}`} />
+      <Head title="Last 12 weeks" right={toGoal ? `Goal ${goal} a week` : avg ? `Average ${fmt(avg)}` : undefined} />
       <Segmented value={metric} onChange={setMetric} options={[{ id: 'workouts', label: 'Workouts' }, { id: 'minutes', label: 'Time' }, { id: 'volume', label: 'Volume' }]} />
       <View accessibilityRole="image" accessibilityLabel={`Per week, oldest first: ${weeks.map((w) => fmt(val(w))).join(', ')}. ${toGoal ? `Goal ${goal}` : `Average ${fmt(avg)}`}.`}
         style={{ height: BH + 20, marginTop: space.md }}>
@@ -240,7 +241,7 @@ function Trends({ top }: { top: ReactNode }) {
             const n = val(w), cur = i === weeks.length - 1, hit = !toGoal || n >= goal;
             return (
               <View key={w.start} style={{ flex: 1, height: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
-                {metric === 'workouts' || cur || i === topBar ? <T numberOfLines={1} style={{ fontSize: metric === 'workouts' ? 12 : 10, fontWeight: '800', marginBottom: 2 }} color={hit || cur ? c.text : c.muted}>{short(n)}</T> : null}
+                {n && (metric === 'workouts' || cur || i === topBar) ? <T numberOfLines={1} style={{ fontSize: metric === 'workouts' ? 12 : 10, fontWeight: '800', marginBottom: 2 }} color={hit || cur ? c.text : c.muted}>{short(n)}</T> : null}
                 {/* Dark: the goal was met. Grey: it wasn't. Mint: the week still going. The number and the line say the same. */}
                 <View style={{ width: '100%', height: Math.max(n ? 4 : 2, (n / max) * BH), borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: !n ? c.border : cur ? c.brand : hit ? c.fill : mix(c.bg, c.fill, 0.45) }} />
               </View>
@@ -249,9 +250,9 @@ function Trends({ top }: { top: ReactNode }) {
         </View>
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.sm, marginTop: 6 }}>
-        <T v="small" style={{ fontSize: 12 }}>{shortDate(weeks[0].start)}</T>
-        <T v="small" style={{ fontSize: 12, flexShrink: 1 }} center>{toGoal ? `Goal met in ${hits} of 12 weeks` : `Dashed line: average of the 11 weeks before`}</T>
-        <T v="small" style={{ fontSize: 12, fontWeight: '800' }} color={c.text}>This week</T>
+        <T v="small" numberOfLines={1} style={{ fontSize: 12 }}>{shortDate(weeks[0].start)}</T>
+        <T v="small" style={{ fontSize: 12, flexShrink: 1 }} center>{toGoal ? `Goal met in ${hits} of 12 weeks` : avg ? 'Dashed: average of the 11 before' : ''}</T>
+        <T v="small" numberOfLines={1} style={{ fontSize: 12, fontWeight: '800' }} color={c.text}>This week</T>
       </View>
 
       <MuscleRank />
@@ -288,6 +289,7 @@ function MuscleRank() {
   const weekly = (n: number) => (days > 7 && n ? `, about ${num(round1((n / days) * 7))} a week` : '');
   const ranked = [...groups].sort((a, b) => b.sets - a.sets);
   const any = groups.some((g) => g.sets), gap = any ? ranked[ranked.length - 1] : undefined;
+  const missed = groups.filter((g) => !g.sets).map((g) => g.group); // several at none: no single one is the gap
   const starter = gap && v.templates.find((t) => t.id === `starter-${gap.group.toLowerCase()}`);
   const info = sel && Object.hasOwn(MUSCLES, sel)
     ? `${MUSCLE_NAMES[sel as Muscle]}: ${plural(Math.round(sets[sel as Muscle]), 'set')} ${inPeriod}${weekly(sets[sel as Muscle])}. Helper muscles count half a set.`
@@ -314,18 +316,18 @@ function MuscleRank() {
       <Gap h={space.md} />
       {!any ? <Empty>No strength sets {inPeriod}.</Empty> : (
         <View style={{ borderLeftWidth: 5, borderLeftColor: c.fill, paddingLeft: space.md, marginBottom: space.sm }}>
-          <T style={{ fontSize: 18, fontWeight: '800' }}>{gap!.group} is the gap</T>
-          <T v="small">{gap!.sets ? plural(gap!.sets, 'set') : 'No sets'} {inPeriod}, against {ranked[0].sets} for {ranked[0].group.toLowerCase()}.</T>
+          <T style={{ fontSize: 18, fontWeight: '800' }}>{missed.length > 1 ? `${missed.length} groups untrained` : `${gap!.group} is the gap`}</T>
+          <T v="small">{missed.length > 1 ? `Nothing for ${missed.slice(0, -1).join(', ').toLowerCase()} or ${missed.at(-1)!.toLowerCase()} ${inPeriod}.` : <>{gap!.sets ? plural(gap!.sets, 'set') : 'No sets'} {inPeriod}, against {ranked[0].sets} for {ranked[0].group.toLowerCase()}.</>}</T>
           {starter && link(`Open the ${starter.name} workout`, () => router.push({ pathname: '/template', params: { id: starter.id } }))}
         </View>
       )}
       <View accessibilityLabel={`Sets ${inPeriod}: ${ranked.map((g) => `${g.group} ${g.sets}`).join(', ')}`}>
         {ranked.map((g) => (
-          <Pressable key={g.group} accessibilityRole="button" aria-pressed={sel === g.group} accessibilityLabel={`${g.group}, ${plural(g.sets, 'set')}${g === gap ? ', the gap' : ''}`} onPress={() => tap(g.group)}
+          <Pressable key={g.group} accessibilityRole="button" aria-pressed={sel === g.group} accessibilityLabel={`${g.group}, ${plural(g.sets, 'set')}${g === gap && missed.length < 2 ? ', the gap' : ''}`} onPress={() => tap(g.group)}
             style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space.sm, marginHorizontal: -space.sm, borderRadius: 8, backgroundColor: sel === g.group ? c.chip : 'transparent' }}>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm }}>
               <T style={{ fontSize: 15, fontWeight: '800' }}>{g.group}</T>
-              {g === gap && <T v="label" style={{ fontSize: 10 }}>Gap</T>}
+              {g === gap && missed.length < 2 && <T v="label" style={{ fontSize: 10 }}>Gap</T>}
               <View style={{ flex: 1 }} />
               <T style={{ fontSize: 15, fontWeight: '900' }} color={g.sets ? c.text : c.muted}>{g.sets || 'none'}</T>
             </View>

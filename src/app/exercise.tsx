@@ -108,9 +108,9 @@ export default function ExerciseDetail() {
       <Button title={v.active ? `Add to ${v.active.name}` : 'Start a workout with this'} onPress={addToWorkout} style={{ marginTop: space.md }} />
       {(!uri || (ex.kind !== 'cardio' && ex.kind !== 'activity')) && <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.sm }}>
         {/* ponytail: a YouTube search, not picked videos: never a dead link, works for custom exercises too. */}
-        {ex.kind !== 'cardio' && ex.kind !== 'activity' && <Button title="Watch how" icon="logo-youtube" kind="secondary" style={{ flex: 1, minHeight: 44 }}
+        {ex.kind !== 'cardio' && ex.kind !== 'activity' && <Button title="Watch how" icon="logo-youtube" kind="secondary" style={{ flex: 1, minHeight: 48, paddingHorizontal: space.sm }}
           onPress={() => watch(`https://www.youtube.com/results?search_query=${encodeURIComponent(`${ex.name} ${ex.kind === 'yoga' ? 'how to' : 'exercise form'}`)}`)} />}
-        {!uri && <Button title="Your photo" icon="camera-outline" kind="secondary" onPress={addPhoto} style={{ flex: 1, minHeight: 44 }} />}
+        {!uri && <Button title="Your photo" icon="camera-outline" kind="secondary" onPress={addPhoto} style={{ flex: 1, minHeight: 48, paddingHorizontal: space.sm }} />}
       </View>}
       {logged && <><Head title="Progress" /><ProgressBlock v={v} id={id} /></>}
       {pr > 0 && !custom && ex.weightType !== 'bodyweight' ? (

@@ -124,7 +124,7 @@ export default function Me() {
           { points: shown.map((x) => ({ date: x.date, v: w(x.trend) })), style: 'line', label: 'Trend' },
           ...(plan.length ? [{ points: plan.map((x) => ({ date: x.date, v: fromKg(x.weight, units.weight) })), style: 'dash' as const, color: c.good, label: 'Plan' }] : []),
         ]} />
-        {shown.length > 0 && <Legend items={[{ kind: 'line', label: 'Trend', color: c.text }, { kind: 'dot', label: 'Weigh-in', color: c.muted },
+        {new Set([...shown, ...plan].map((x) => x.date)).size > 1 && <Legend items={[{ kind: 'line', label: 'Trend', color: c.text }, { kind: 'dot', label: 'Weigh-in', color: c.muted },
           ...(plan.length ? [{ kind: 'dash' as const, label: 'Plan', color: c.good }] : []), ...(bandShown ? [{ kind: 'band' as const, label: 'Healthy BMI', color: c.chip }] : [])]} />}
         <Gap h={space.md} />
       </>}
