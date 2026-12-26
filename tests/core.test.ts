@@ -1275,3 +1275,38 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
   const slab = /bg: dark \? '(#\w+)' : '(#\w+)', soft: [^,]+, text: '(#\w+)', muted: '(#\w+)', mint: '(#\w+)'/.exec(readFileSync('src/scoreboard.tsx', 'utf8'))!;
   for (const bg of slab.slice(1, 3)) for (const fg of slab.slice(3)) assert.ok(ratio(fg, bg) >= 4.5, `slab: ${fg} on ${bg} is ${ratio(fg, bg).toFixed(2)}:1`);
 });
+
+test('charts: round axis steps, week names, one unit per lift, and your best', async () => {
+  const { niceTicks, weekLabel, plotOf, bestOf } = await import('../src/chart.ts');
+  assert.deepEqual(niceTicks(79.6, 84.4), [80, 82, 84]);
+  assert.deepEqual(niceTicks(0.1, 0.52), [0.2, 0.4]);
+  assert.deepEqual(niceTicks(5, 5), [5], 'a flat line still has a label');
+  assert.equal(weekLabel('2026-12-21', '2026-12-25'), 'This week');
+  assert.equal(weekLabel('2026-12-14', '2026-12-25'), 'Last week');
+  assert.equal(weekLabel('2026-12-07', '2026-12-25'), '7 – 13 Dec');
+  assert.equal(weekLabel('2026-11-30', '2026-12-25'), '30 Nov – 6 Dec');
+  assert.equal(weekLabel('2025-12-01', '2026-12-25'), '1 – 7 Dec 2025');
+
+  let l = newLog('A', 1);
+  const pid = l.profiles[0].id;
+  const day = (date: string, exerciseId: string, sets: { w: number; r: number; kind?: 'W' }[]) => {
+    const at = new Date(`${date}T10:00:00`).getTime();
+    l = { ...l, workouts: [...l.workouts, { id: `w${l.workouts.length}`, profileId: pid, date, name: 'x', startedAt: at, endedAt: at + 1, updatedAt: at, exercises: [{ exerciseId, sets }] }] };
+  };
+  assert.equal(bestOf(viewOf(l), 'bench-press-bb'), null);
+  day('2026-01-01', 'bench-press-bb', [{ w: 100, r: 5, kind: 'W' }, { w: 80, r: 5 }]);
+  day('2026-01-08', 'bench-press-bb', [{ w: 80, r: 7 }]);
+  assert.deepEqual(bestOf(viewOf(l), 'bench-press-bb'), { value: '80', unit: 'kg × 7', date: '2026-01-08' }, 'warm-ups don’t count; more reps wins a tie');
+  // A run with no distance never shares an axis with kilometres.
+  day('2026-01-02', 'run', [{ w: 0, r: 1800 }]);
+  assert.deepEqual(plotOf(viewOf(l), 'run'), { unit: 'min', what: 'Minutes per session.', points: [{ date: '2026-01-02', v: 30 }] });
+  day('2026-01-03', 'run', [{ w: 5, r: 1500 }]);
+  assert.deepEqual(plotOf(viewOf(l), 'run').points, [{ date: '2026-01-03', v: 5 }]);
+  assert.deepEqual(bestOf(viewOf(l), 'run'), { value: '5', unit: 'km', date: '2026-01-03' });
+  // Pull-ups with nothing added chart reps, and switch to load once weight is added.
+  day('2026-01-04', 'pull-up', [{ w: 0, r: 8 }]);
+  assert.equal(plotOf(viewOf(l), 'pull-up').unit, 'reps');
+  day('2026-01-05', 'pull-up', [{ w: 10, r: 5 }]);
+  assert.equal(plotOf(viewOf(l), 'pull-up').unit, 'kg');
+  assert.deepEqual(bestOf(viewOf(l), 'pull-up'), { value: '+10', unit: 'kg × 5', date: '2026-01-05' });
+});

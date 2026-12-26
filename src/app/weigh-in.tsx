@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { fromCm, fromKg, toCm, toKg } from '../body';
-import { delWeighIn, imgKey, MEASURES, newId, putWeighIn, today, type MeasureId, type WeighIn } from '../model';
+import { fmtWeight, fromCm, fromKg, toCm, toKg, trendOf } from '../body';
+import { delWeighIn, imgKey, longDate, MEASURES, newId, putWeighIn, today, type MeasureId, type WeighIn } from '../model';
 import { useLog, useTheme } from '../store';
 import { confirm, notify, pickImage } from '../io';
 import { goBack } from '../components';
@@ -30,6 +30,12 @@ export default function WeighInScreen() {
   const [m, setM] = useState<Record<MeasureId, string>>(() => Object.fromEntries(MEASURES.map((x) => [x.id, ed?.[x.id] !== undefined ? r1(fromCm(ed[x.id]!, units.length)) : ''])) as Record<MeasureId, string>);
   const [more, setMore] = useState(!!ed && (ed.fat !== undefined || MEASURES.some((x) => ed[x.id] !== undefined) || !!ed.photo));
   const [photo, setPhoto] = useState<string | null>(ed?.photo ? images[imgKey(v.profile.id, photoKey(ed.id))] ?? null : null);
+
+  // Beside the number as you type: how it sits against the time before (when editing, the one before that).
+  const prior = ed ? v.weighIns[v.weighIns.indexOf(ed) - 1] : last, trend = trendOf(v.weighIns).at(-1)?.trend;
+  const typed = parse(weight), diff = prior && typed ? Math.round((typed - fromKg(prior.weight, units.weight)) * 10) / 10 : null;
+  const versus = !prior ? '' : diff === null || Math.abs(diff) > 40 ? `Last time ${fmtWeight(prior.weight, units.weight)}, ${longDate(prior.date)}`
+    : `${diff === 0 ? 'Same as' : `${Math.abs(diff)} ${units.weight} ${diff > 0 ? 'more' : 'less'} than`} last time (${fmtWeight(prior.weight, units.weight)}, ${longDate(prior.date)})`;
 
   function save() {
     const w = parse(weight);
@@ -61,17 +67,18 @@ export default function WeighInScreen() {
     <Screen edges={['top', 'bottom']}>
       <Header title={ed ? 'Edit weigh-in' : 'Log weigh-in'} right={<IconButton icon="close" label="Close" onPress={goBack} />} />
       <View style={{ gap: space.md }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-          <View style={{ flex: 1 }}>
-            <Field label={`Weight (${units.weight})`} value={weight} onChangeText={setWeight} inputMode="decimal" autoFocus={!ed} onFocus={selectAll} placeholder={lastHint}
-              style={{ fontSize: 28, minHeight: 60, textAlign: 'center' }} onSubmitEditing={save} />
-          </View>
+        <Field label={`Weight (${units.weight})`} value={weight} onChangeText={setWeight} inputMode="decimal" autoFocus={!ed} onFocus={selectAll} placeholder={lastHint}
+          style={{ fontSize: 64, fontWeight: '900', letterSpacing: -2.5, minHeight: 104, textAlign: 'center' }} onSubmitEditing={save} />
+        {versus ? <T style={{ fontSize: 15, fontWeight: '700' }} center>{versus}</T> : null}
+        {!ed && trend ? <T v="small" center>Trend {fmtWeight(trend, units.weight)}</T> : null}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.border, paddingVertical: space.sm }}>
+          <T v="label" color={c.text}>Date</T>
           <DateField value={date} onChange={setDate} />
         </View>
         <T v="small">Weigh at the same time each day, ideally in the morning before breakfast. The trend smooths out day-to-day swings.</T>
         {!more ? <Button title="Add body fat, measurements or a photo" icon="add" kind="ghost" onPress={() => setMore(true)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} /> : (
           <View style={{ gap: space.md }}>
-            <T v="label">Optional</T>
+            <T v="label" color={c.text}>Optional</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <View style={{ flexBasis: '47%', flexGrow: 1 }}><Field label="Body fat (%)" value={fat} onChangeText={setFat} inputMode="decimal" onFocus={selectAll} /></View>
               {MEASURES.map((x) => (
@@ -84,8 +91,8 @@ export default function WeighInScreen() {
               <View style={{ gap: space.sm }}>
                 <Image source={{ uri: photo }} accessibilityLabel="Progress photo" resizeMode="cover" style={{ width: 180, height: 240, borderRadius: radius.md, backgroundColor: c.chip }} />
                 <View style={{ flexDirection: 'row', gap: space.sm }}>
-                  <Button title="Replace photo" kind="ghost" onPress={addPhoto} style={{ minHeight: 40 }} />
-                  <Button title="Remove" kind="ghost" onPress={() => setPhoto(null)} style={{ minHeight: 40 }} />
+                  <Button title="Replace photo" kind="ghost" onPress={addPhoto} style={{ minHeight: 44 }} />
+                  <Button title="Remove" kind="ghost" onPress={() => setPhoto(null)} style={{ minHeight: 44 }} />
                 </View>
               </View>
             ) : <Button title="Add a progress photo" icon="camera-outline" kind="secondary" onPress={addPhoto} />}

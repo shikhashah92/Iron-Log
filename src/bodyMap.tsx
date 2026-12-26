@@ -20,7 +20,7 @@ export function BodyMap({ fill, onPress, selected }: { fill: (m: Muscle) => stri
   const { c } = useTheme();
   const [w, setW] = useState(0);
   const scale = Math.min(0.8, (w - space.sm) / 400); // each side is 200 × 400 at scale 1
-  const skin = mix(c.card, c.chip, 0.6);
+  const skin = mix(c.bg, c.border, 0.55); // shows on the page itself, paler than a muscle
   const data = [...SLUGS.map((slug) => ({ slug, styles: { fill: fill(slug), ...(selected?.(slug) ? { stroke: c.text, strokeWidth: 4 } : {}) } })),
     ...REST.map((slug) => ({ slug, styles: { fill: skin } }))];
   const press = (p: { slug?: string }) => { if (p.slug && Object.hasOwn(MUSCLES, p.slug)) onPress?.(p.slug as Muscle); };

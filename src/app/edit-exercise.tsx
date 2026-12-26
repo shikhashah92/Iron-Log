@@ -7,7 +7,7 @@ import { useLog, useTheme } from '../store';
 import { notify } from '../io';
 import { goBack } from '../components';
 import { Button, Chip, Field, Gap, Header, IconButton, Screen, Segmented, T } from '../ui';
-import { radius, space } from '../theme';
+import { space } from '../theme';
 
 const lines = (s: string) => s.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 30);
 
@@ -67,15 +67,15 @@ export default function EditExercise() {
         {kind === 'strength' ? <View style={{ gap: space.xs }}>
           <T v="label">Muscles it works</T>
           <T v="small" style={{ fontSize: 12 }}>Tap a muscle on the body or below: once for a main muscle, twice for a helper (it counts half a set), a third time to clear.</T>
-          <BodyMap fill={(k) => (muscles.main.includes(k) ? c.brand : muscles.help.includes(k) ? mix(c.chip, c.brand, 0.35) : mix(c.chip, c.muted, 0.25))} onPress={cycle} />
+          <BodyMap fill={(k) => (muscles.main.includes(k) ? c.fill : muscles.help.includes(k) ? mix(c.border, c.fill, 0.45) : c.border)} onPress={cycle} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {(Object.keys(MUSCLE_NAMES) as Muscle[]).map((k) => {
               const role = muscles.main.includes(k) ? 'main' : muscles.help.includes(k) ? 'helper' : '';
               return (
                 <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${MUSCLE_NAMES[k]}${role ? `, ${role}` : ', not worked'}`} onPress={() => cycle(k)}
-                  style={{ flexDirection: 'row', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: role === 'main' ? c.brand : role ? mix(c.chip, c.brand, 0.35) : c.chip }}>
-                  <T style={{ fontSize: 14, color: role ? c.onAccent : c.text }}>{MUSCLE_NAMES[k]}</T>
-                  {role === 'helper' && <T style={{ fontSize: 12, color: c.onAccent }}>· helper</T>}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 14, borderRadius: 10, borderWidth: 2, borderColor: role ? c.fill : c.chip, backgroundColor: role === 'main' ? c.fill : c.chip }}>
+                  <T style={{ fontSize: 14, fontWeight: role ? '700' : '500', color: role === 'main' ? c.onFill : c.text }}>{MUSCLE_NAMES[k]}</T>
+                  {role && <T style={{ fontSize: 12 }} color={role === 'main' ? c.onFill : c.text}>· {role}</T>}
                 </Pressable>
               );
             })}

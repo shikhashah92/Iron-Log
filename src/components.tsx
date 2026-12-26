@@ -4,7 +4,7 @@ import { Animated, Easing, Image, Modal, Pressable, StyleSheet, View } from 'rea
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import {
-  ACTIVITY_GROUPS, addDays, clock, dateWithYear, recordLabel, recordsOf, fmtDur, secsOf, estOneRM, isTimed, fmtSet, getEx, hasArt, historyOf, plural, today, isCustom, isFav, lastEntry, longDate, newId, num, putTemplate, shortDate, toggleFav, topLoad, inUnit, fmtKg, twoDb,
+  ACTIVITY_GROUPS, addDays, clock, dateWithYear, recordLabel, recordsOf, fmtDur, secsOf, estOneRM, isTimed, fmtSet, getEx, hasArt, historyOf, today, isCustom, isFav, lastEntry, longDate, newId, num, putTemplate, shortDate, toggleFav, topLoad, inUnit, fmtKg, twoDb,
   type Entry, type Exercise, type TemplateExercise, type View as LogView, type Workout,
 } from './model';
 import { GROUPS } from './exercises';
@@ -15,6 +15,8 @@ import { useRest } from './timer';
 import { Button, Card, Chip, Field, Gap, MAX_WIDTH, Segmented, T } from './ui';
 import { sans, radius, space } from './theme';
 import { isAndroid, isIOS, isStandalone } from './pwa';
+import { niceTicks, plotOf } from './chart';
+import { Figures } from './figures';
 
 // iOS Safari offers "Use Strong Password" on any masked field, which would replace the passphrase the person must write
 // down with a random one. There it stays visible (easier to copy down correctly, too); elsewhere a normal masked field.
@@ -180,26 +182,28 @@ const dayMs = (d: string) => new Date(`${d}T12:00:00`).getTime();
 
 export interface ChartSeries { points: { date: string; v: number }[]; style: 'dots' | 'line' | 'dash'; color?: string; label?: string }
 /**
- * Values over real time: the x-axis is dates (a long break shows as a gap), labelled with years. Several series share
- * the axes (e.g. weigh-in dots, the trend line, the planned curve); `band` shades a y-range (e.g. healthy BMI weights).
+ * Values over real time: the x-axis is dates (a long break shows as a gap), labelled with years; the y-axis has round
+ * steps. Several series share the axes (e.g. weigh-in dots, the trend line, the planned curve) and differ by shape, not
+ * colour; `band` shades a labelled y-range (e.g. healthy BMI weights); `peak` marks and labels the highest point.
  * Touch or hover to read a day: it snaps to the nearest logged day and shows each labelled series there.
  */
-export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in this range.' }: {
-  series: ChartSeries[]; band?: { lo: number; hi: number }; unit?: string; empty?: string;
+export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in this range.', height = 190, peak }: {
+  series: ChartSeries[]; band?: { lo: number; hi: number; label?: string }; unit?: string; empty?: string; height?: number; peak?: boolean;
 }) {
   const { c } = useTheme();
   const [at, setAt] = useState<string | null>(null); // the day being read
   const all = series.flatMap((s) => s.points);
   // A line needs two different days (one weigh-in plus its own trend point is still one day).
   if (new Set(all.map((p) => p.date)).size < 2) return <T v="small" style={{ fontStyle: 'italic', marginVertical: space.sm }}>{all.length ? 'Log this on at least two days to see a trend.' : empty}</T>;
-  const W = 320, H = 150, pl = 4, pr = 34, pt = 10, pb = 20;
+  const W = 340, H = height, pl = 4, pr = 46, pt = 18, pb = 24;
   const xs = all.map((p) => dayMs(p.date)), vs = all.map((p) => p.v);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), span = x1 - x0 || 1;
   const mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.12 || Math.max(1, mx * 0.05);
   const lo = mn - pad, hi = mx + pad;
   const X = (d: string) => pl + ((dayMs(d) - x0) / span) * (W - pl - pr);
   const Y = (v: number) => pt + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - pt - pb);
-  const text = { fontSize: 9, fill: c.muted, fontFamily: sans };
+  const text = { fontSize: 11, fill: c.muted, fontFamily: sans };
+  const ticks = niceTicks(lo, hi, 4);
   const first = all.reduce((m, p) => (p.date < m ? p.date : m), all[0].date), last = all.reduce((m, p) => (p.date > m ? p.date : m), all[0].date);
   // What a reading shows: the labelled series (or the first, if none are), each at its point nearest the day.
   const read = series.some((s) => s.label) ? series.filter((s) => s.label) : series.slice(0, 1);
@@ -215,38 +219,48 @@ export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in 
   const covers = (s: ChartSeries, d: string) => (s.style === 'dots' ? s.points.some((p) => p.date === d) : s.points.some((p) => p.date <= d) && s.points.some((p) => p.date >= d));
   const readings = shownAt ? read.filter((s) => s.points.length && covers(s, shownAt)).map((s) => ({ s, p: nearest(s.points, shownAt) })) : [];
   const now = today(), future = last > now && first <= now; // a plan running ahead: mark where today is
+  const top = peak && series[0]?.points.length ? series[0].points.reduce((a, b) => (b.v > a.v ? b : a)) : null;
   return (
     <View style={{ marginVertical: space.sm }}>
-    <View accessibilityLiveRegion="polite" style={{ minHeight: 20, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md }}>
+    <View accessibilityLiveRegion="polite" style={{ minHeight: 22, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md }}>
       {shownAt ? <>
-        <T v="small" style={{ fontWeight: '600', color: c.text }}>{longDate(shownAt)}</T>
-        {readings.map(({ s, p }, i) => <T key={i} v="small">{s.label ? `${s.label} ` : ''}<T v="small" style={{ fontWeight: '700' }} color={s.color ?? c.accent}>{num(Math.round(p.v * 10) / 10)}{unit}</T></T>)}
+        <T v="small" style={{ fontWeight: '700', color: c.text }}>{longDate(shownAt)}</T>
+        {readings.map(({ s, p }, i) => <T key={i} v="small">{s.label ? `${s.label} ` : ''}<T v="small" style={{ fontWeight: '800' }} color={c.text}>{num(Math.round(p.v * 10) / 10)}{unit}</T></T>)}
       </> : <T v="small" style={{ fontSize: 12 }} color={c.hint}>Touch the chart to read a day</T>}
     </View>
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Chart from ${dateWithYear(first)} to ${dateWithYear(last)}`}
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Chart from ${dateWithYear(first)} to ${dateWithYear(last)}, between ${num(mn)} and ${num(mx)}${unit}`}
       onPointerDown={pick} onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) pick(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null); }}
       style={{ width: '100%', height: 'auto', touchAction: 'pan-y', cursor: 'crosshair', userSelect: 'none' }}>
-      {band && band.hi > lo && band.lo < hi && (
-        <rect x={pl} width={W - pl - pr} y={Y(Math.min(hi, band.hi))} height={Math.max(0, Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)))} fill={c.goodSoft} opacity={0.6} />
-      )}
+      {band && band.hi > lo && band.lo < hi && <>
+        <rect x={pl} width={W - pl - pr} y={Y(Math.min(hi, band.hi))} height={Math.max(0, Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)))} fill={c.chip} />
+        {band.label && Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)) > 16 && <text x={pl + 4} y={Y(Math.min(hi, band.hi)) + 12} {...text} fontSize={10}>{band.label}</text>}
+      </>}
+      {ticks.map((t, i) => (
+        <g key={t}>
+          <line x1={pl} x2={W - pr} y1={Y(t)} y2={Y(t)} stroke={c.border} strokeWidth={1} />
+          <text x={W - pr + 5} y={Y(t) + 4} {...text}>{num(t)}{i === ticks.length - 1 ? unit : ''}</text>
+        </g>
+      ))}
       {series.map((s, i) => {
         const pts = [...s.points].sort((a, b) => (a.date < b.date ? -1 : 1));
-        const color = s.color ?? c.accent;
-        if (s.style === 'dots') return <g key={i}>{pts.map((p, j) => <circle key={j} cx={X(p.date)} cy={Y(p.v)} r={2.2} fill={color} opacity={0.55} />)}</g>;
+        const color = s.color ?? c.text;
+        if (s.style === 'dots') return <g key={i}>{pts.map((p, j) => <circle key={j} cx={X(p.date)} cy={Y(p.v)} r={2.5} fill={s.color ?? c.muted} />)}</g>;
         return <polyline key={i} points={pts.map((p) => `${X(p.date).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke={color}
-          strokeWidth={s.style === 'dash' ? 1.5 : 2} strokeDasharray={s.style === 'dash' ? '4 3' : undefined} strokeLinejoin="round" strokeLinecap="round" />;
+          strokeWidth={s.style === 'dash' ? 1.5 : 2.5} strokeDasharray={s.style === 'dash' ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />;
       })}
-      <text x={W - pr + 3} y={Y(mx) + 3} {...text}>{num(mx)}{unit}</text>
-      <text x={W - pr + 3} y={Y(mn) + 3} {...text}>{num(mn)}{unit}</text>
-      <text x={pl} y={H - 5} {...text}>{dateWithYear(first)}</text>
-      <text x={W - pr} y={H - 5} textAnchor="end" {...text}>{dateWithYear(last)}</text>
+      {top && <>
+        <circle cx={X(top.date)} cy={Y(top.v)} r={5} fill={c.text} stroke={c.bg} strokeWidth={2} />
+        <text x={Math.max(pl + 14, Math.min(W - pr - 14, X(top.date)))} y={Y(top.v) - 9} textAnchor="middle" {...text} fill={c.text} fontWeight={800}>{num(Math.round(top.v * 10) / 10)}</text>
+      </>}
+      <text x={pl} y={H - 6} {...text}>{dateWithYear(first)}</text>
+      <text x={W - pr} y={H - 6} textAnchor="end" {...text}>{dateWithYear(last)}</text>
       {future && <>
-        <line x1={X(now)} x2={X(now)} y1={pt} y2={H - pb} stroke={c.border} strokeWidth={1} />
-        <text x={X(now) + 3} y={pt + 8} {...text}>Today</text>
+        <line x1={X(now)} x2={X(now)} y1={pt} y2={H - pb} stroke={c.muted} strokeWidth={1} />
+        <text x={X(now) + 4} y={pt + 9} {...text}>Today</text>
       </>}
       {shownAt && <>
-        <line x1={X(shownAt)} x2={X(shownAt)} y1={pt} y2={H - pb} stroke={c.muted} strokeWidth={1} strokeDasharray="2 2" />
-        {readings.map(({ s, p }, i) => <circle key={i} cx={X(p.date)} cy={Y(p.v)} r={4} fill={c.card} stroke={s.color ?? c.accent} strokeWidth={2} />)}
+        <line x1={X(shownAt)} x2={X(shownAt)} y1={pt} y2={H - pb} stroke={c.text} strokeWidth={1} strokeDasharray="2 2" />
+        {readings.map(({ s, p }, i) => <circle key={i} cx={X(p.date)} cy={Y(p.v)} r={4.5} fill={c.bg} stroke={s.color ?? c.text} strokeWidth={2} />)}
       </>}
     </svg>
     </View>
@@ -285,8 +299,9 @@ export function SetLines({ entries, name }: { entries: Entry[]; name?: boolean }
   });
 }
 
-/** Sessions / best / 1RM for a range, the trend over real time, and the latest sessions: exercise page and Progress. */
+/** Your figures for a range, the trend over real time with your best marked, and the latest sessions: exercise page and Progress. */
 export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
+  const { c } = useTheme();
   const [range, setRange] = useState<Range>('1y');
   const [all, setAll] = useState(false);
   const ex = getEx(v, id);
@@ -294,7 +309,8 @@ export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
   const everything = historyOf(v, id);
   const h = everything.filter((e) => e.date >= since);
   const bw = v.bodyweight;
-  const series = h.map((e) => ({ date: e.date, v: isTimed(ex) ? topLoad(e, ex, bw) : inUnit(topLoad(e, ex, bw), v.unit) })).filter((x) => x.v > 0);
+  const plot = plotOf(v, id);
+  const series = plot.points.filter((p) => p.date >= since);
   const best = h.reduce((m, e) => Math.max(m, ...e.sets.filter((x) => x.kind !== 'W').map((x) => x.w)), 0);
   const list = [...everything].reverse();
   const mins = (e: Entry) => e.sets.reduce((t, x) => t + x.r, 0) / 60;
@@ -312,18 +328,18 @@ export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
   return (
     <>
       <Segmented<Range> value={range} onChange={setRange} options={RANGES} />
-      <T v="small" style={{ marginTop: space.sm }}>{rangeLabel(range)} · {plural(h.length, 'session')}{h.length < everything.length ? ` (${everything.length} in all)` : ''}</T>
-      <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.sm }}>
-        {stats.map(([k, val]) => <Stat key={k} k={k} v={val} />)}
-      </View>
-      <TimeChart series={[{ points: series, style: 'line' }, { points: series, style: 'dots' }]} empty={`No sessions in the ${rangeLabel(range).toLowerCase()}.`} />
-      {isTimed(ex) ? <T v="small" style={{ fontSize: 13 }}>{ex.kind === 'cardio' ? 'The chart shows distance per session (or minutes when no distance was logged).' : ex.yoga === 'hold' ? 'The chart shows your longest hold per session, in seconds.' : ex.yoga === 'rounds' ? 'The chart shows rounds per session.' : 'The chart shows minutes per session.'}</T> : <T v="small" style={{ fontSize: 13 }}>
+      <T v="small" style={{ marginTop: space.sm, marginBottom: space.md }}>{rangeLabel(range)}{h.length < everything.length ? ` · ${everything.length} sessions in all` : ''}</T>
+      <Figures items={stats.map(([k, val]) => ({ k, v: String(val) }))} />
+      <TimeChart peak height={200} unit={` ${plot.unit}`} series={[{ points: series, style: 'line' }, { points: series, style: 'dots', color: c.text }]} empty={`No sessions in the ${rangeLabel(range).toLowerCase()}.`} />
+      <T v="small" style={{ fontSize: 13 }}>
+        {plot.what} {series.length > 1 ? 'The large dot is your best in this range. ' : ''}
         {twoDb(ex) ? 'Values are per dumbbell; volume counts both (20 kg × 2). ' : ''}
-        {ex.weightType === 'bodyweight' ? (bw ? `Bodyweight ${fmtKg(bw, v.unit)} included. ` : 'Log your weight in the Me tab for loaded estimates. ') : ''}
-        Est. 1RM uses the Epley formula; warm-ups don’t count.
-      </T>}
-      <Gap h={space.md} />
-      <T v="label">{all ? `All sessions (${list.length})` : list.length === 1 ? 'Last session' : `Last ${Math.min(10, list.length)} sessions`}</T>
+        {ex.weightType === 'bodyweight' && plot.unit === v.unit ? (bw ? `Bodyweight ${fmtKg(bw, v.unit)} included. ` : 'Log your weight in the Me tab for loaded estimates. ') : ''}
+        {isTimed(ex) ? '' : 'Est. 1RM uses the Epley formula; warm-ups don’t count.'}
+      </T>
+      <Gap h={space.lg} />
+      <T v="label" color={c.text}>{all ? `All sessions (${list.length})` : list.length === 1 ? 'Last session' : `Last ${Math.min(10, list.length)} sessions`}</T>
+      <Gap h={space.xs} />
       <SetLines entries={all ? list : list.slice(0, 10)} />
       {list.length > 10 && <Button title={all ? 'Show fewer' : `Show all ${list.length}`} kind="ghost" onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
     </>
@@ -532,7 +548,7 @@ export function ShareWorkout({ w, primary, title = 'Share workout' }: { w: Worko
     return () => { on = false; };
   }, [v, w]);
   const share = () => shareWorkout(v, w, blob ?? undefined).catch(() => notify('Couldn’t make the picture', 'Try again in a moment.'));
-  return <Button title={title} icon="share-social-outline" kind={primary ? 'primary' : 'secondary'} onPress={share} style={primary ? undefined : { minHeight: 40 }} />;
+  return <Button title={title} icon="share-social-outline" kind={primary ? 'primary' : 'secondary'} onPress={share} style={primary ? undefined : { minHeight: 44 }} />;
 }
 
 /** A progress ring (the weekly goal): mint arc over a quiet track, the count in the middle. */
