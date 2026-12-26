@@ -110,37 +110,40 @@ export function Star({ id }: { id: string }) {
   );
 }
 
-/** One exercise in a list: name, tags, the last time it was done, and a tiny trend line. */
+/** One exercise in a list: its drawing, name and group, the last time it was done, and a tiny trend line. */
 /** `right` sits inside the tap area; the star and `actions` are buttons of their own, so they sit beside it (no nested buttons). */
 export function ExRow({ ex, right, actions, onPress, star = true, last }: {
   ex: Exercise; right?: ReactNode; actions?: ReactNode; onPress?: () => void; star?: boolean; last?: boolean;
 }) {
-  const { v, photo } = useLog();
+  const { v, photo, update } = useLog();
   const { c } = useTheme();
+  const fav = isFav(v, ex.id);
   const prev = lastEntry(v, ex.id);
   const best = prev ? fmtSet(prev.sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a)), ex, v.unit) : null;
   return (
     <View style={[st.rowWrap, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
-    {star && <Star id={ex.id} />}
+    {/* Like Star, but a full 44 wide, in the ink colour: a favourite is a choice, not something to do. */}
+    {star && (
+      <Pressable accessibilityRole="button" aria-pressed={fav} accessibilityLabel={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={() => update((l) => toggleFav(l, ex.id))}
+        style={{ width: 44, minHeight: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={fav ? 'star' : 'star-outline'} size={20} color={fav ? c.text : c.muted} />
+      </Pressable>
+    )}
     <Pressable accessibilityRole="button" accessibilityLabel={ex.name} onPress={onPress ?? (() => openExercise(ex.id))}
       style={({ pressed }) => [st.row, { flex: 1 }, pressed && { opacity: 0.6 }]}>
-      {photo(ex.id) ? <Thumb uri={photo(ex.id)} /> : hasArt(ex.id) ? (
-        <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
-          <Illustration id={ex.id} size={40} />
+      {photo(ex.id) ? <Thumb uri={photo(ex.id)} size={56} /> : (
+        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: hasArt(ex.id) ? c.chip : undefined, alignItems: 'center', justifyContent: 'center' }}>
+          {hasArt(ex.id) ? <Illustration id={ex.id} size={50} /> : null /* no drawing: just the space, so names line up */}
         </View>
-      ) : <View style={{ width: 44 }} /> /* same slot with no drawing, so names line up */}
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T numberOfLines={2} style={{ fontFamily: sans, fontWeight: '600', fontSize: 18, lineHeight: 21 }}>{ex.name}</T>
-        <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap' }}>
-          <Tag label={ex.group} />
-          {ex.equip ? <Tag label={ex.equip} /> : null}
-          {isCustom(v, ex.id) && <Tag label="Custom" tone="accent" />}
-        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T numberOfLines={2} style={{ fontWeight: '800', fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>{ex.name}</T>
+        <T v="small" numberOfLines={1} style={{ fontSize: 13 }}>{[ex.group, ex.equip].filter(Boolean).join(' · ')}{isCustom(v, ex.id) ? <T v="small" style={{ fontSize: 13, fontWeight: '800' }} color={c.text}> · Custom</T> : null}</T>
       </View>
       {right ?? (
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           {prev && <T v="mono" style={{ fontSize: 12 }}>{shortDate(prev.date)}</T>}
-          {best && <T style={{ fontFamily: sans, fontSize: 13 }}>{best}</T>}
+          {best && <T style={{ fontSize: 14, fontWeight: '800' }}>{best}</T>}
           <Spark id={ex.id} />
         </View>
       )}
@@ -390,7 +393,7 @@ export function WorkoutBar({ bottom }: { bottom: number }) {
 
 const st = StyleSheet.create({
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', pointerEvents: 'box-none' },
   fab: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' },
 });
@@ -460,17 +463,14 @@ export function InstallNudge({ onLater }: { onLater: () => void }) {
   const { c } = useTheme();
   const later = () => { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch { /* private mode: hide for this visit only */ } onLater(); };
   return (
-    <Card style={{ marginBottom: space.md, gap: space.sm, borderColor: c.accent }}>
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-        <Ionicons name="phone-portrait-outline" size={20} color={c.accent} />
-        <T style={{ fontWeight: '600', flex: 1 }}>Add Uplift to your Home Screen</T>
-      </View>
+    <View style={{ marginTop: space.md, gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, borderLeftWidth: 5, borderLeftColor: c.brand }}>
+      <T v="label" color={c.text}>Add Uplift to your Home Screen</T>
       <T v="small">It opens like an app, works offline, and keeps your data safer. Takes 20 seconds.</T>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button title="Show me how" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 40 }} />
-        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 40 }} />
+        <Button title="Show me how" kind="secondary" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 44 }} />
+        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 44 }} />
       </View>
-    </Card>
+    </View>
   );
 }
 
