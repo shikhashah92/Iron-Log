@@ -48,7 +48,7 @@ export function Head({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, marginTop: space.xl, marginBottom: space.sm, minHeight: 24 }}>
       <T v="label" color={c.text} style={{ flexShrink: 1 }}>{title}</T>
-      {typeof right === 'string' ? <T v="label" style={{ flexShrink: 1, textAlign: 'right' }}>{right}</T> : right}
+      {typeof right === 'string' ? <T v="small" style={{ flexShrink: 1, textAlign: 'right', fontSize: 13, fontWeight: '700' }}>{right}</T> : right}
     </View>
   );
 }
@@ -88,5 +88,20 @@ export function Legend({ items }: { items: { kind: 'dot' | 'line' | 'dash' | 'ba
         </View>
       ))}
     </View>
+  );
+}
+
+/** A small line of the last few values, the latest as a dot: the shape of a lift's progress. Nothing for a single value. */
+export function MiniLine({ values, color }: { values: number[]; color: string }) {
+  const W = 140, H = 44, pad = 5;
+  if (values.length < 2) return null;
+  const mn = Math.min(...values), rg = Math.max(...values) - mn || 1;
+  const xy = values.map((val, i) => [pad + (i * (W - 2 * pad)) / (values.length - 1), H - pad - ((val - mn) / rg) * (H - 2 * pad)]);
+  const [lx, ly] = xy[xy.length - 1];
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} aria-hidden style={{ width: '100%', height: 'auto', display: 'block' }}>
+      <polyline points={xy.map((q) => q.map((n) => n.toFixed(1)).join(',')).join(' ')} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={lx} cy={ly} r={4} fill={color} />
+    </svg>
   );
 }
