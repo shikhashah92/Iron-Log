@@ -490,32 +490,6 @@ export function InstallNudge({ onLater }: { onLater: () => void }) {
   );
 }
 
-/** The Add to Home Screen steps for this phone (iPhone: Safari's Share menu; otherwise Chrome's ⋮ menu). */
-export function InstallSteps() {
-  const { c } = useTheme();
-  const steps: [keyof typeof Ionicons.glyphMap, string][] = isIOS()
-    ? [['ellipsis-horizontal', 'In Safari, tap ••• next to the address bar (on some iPhones it’s ≡), then Share. On older iPhones: the Share button, a square with an arrow.'],
-      ['add-circle-outline', 'Scroll down or tap “View More”, then “Add to Home Screen”.'],
-      ['checkmark-circle-outline', 'Leave “Open as Web App” on, then tap Add.'],
-      ['apps-outline', 'Open Uplift from your Home Screen from now on.']]
-    : [['ellipsis-vertical', 'Tap the ⋮ menu at the top right of Chrome.'],
-      ['add-circle-outline', 'Tap “Add to Home screen” (or “Install app”).'],
-      ['checkmark-circle-outline', 'Tap Install.'],
-      ['apps-outline', 'Open Uplift from your Home Screen from now on.']];
-  return (
-    <Card style={{ gap: space.md }}>
-      {steps.map(([icon, text], i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={icon} size={18} color={c.accent} />
-          </View>
-          <T style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{i + 1}. </T>{text}</T>
-        </View>
-      ))}
-    </Card>
-  );
-}
-
 /** The workout's new personal bests, one row per exercise (nothing when there are none). */
 export function Records({ v, w }: { v: LogView; w: Workout }) {
   const { c } = useTheme();
