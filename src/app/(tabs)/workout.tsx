@@ -55,13 +55,13 @@ export default function StartWorkout() {
       <Gap h={space.md} />
       {tab === 'library' ? <Library /> : <>
         <SlabCard>
-          {v.active ? <LiveSlab w={v.active} max={64} pad={space.lg} /> : next ? <>
+          {v.active ? <LiveSlab w={v.active} max={40} pad={space.lg} /> : next ? <>
             <SlabReason text={up.reason} />
-            <BigName name={next.name} max={56} pad={space.lg} />
+            <BigName name={next.name} max={28} pad={space.lg} />
             <SlabContents t={next} />
-            <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ minHeight: 60, marginTop: space.lg }} />
+            <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ marginTop: space.md }} />
             <SlabButton link title="See what’s in it" onPress={() => router.push({ pathname: '/template', params: { id: next.id } })} />
-          </> : <Button title="Start an empty workout" icon="play" onPress={() => flow.start()} style={{ minHeight: 60 }} />}
+          </> : <Button title="Start an empty workout" icon="play" onPress={() => flow.start()} />}
         </SlabCard>
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
           {quick.map(([icon, title, sub, go]) => (

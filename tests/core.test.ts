@@ -1263,7 +1263,7 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   const on: Record<string, string[]> = {
     text: ['bg', 'card', 'chip', 'field'], muted: ['bg', 'card', 'chip'], hint: ['field', 'card'], accent: ['bg', 'card', 'accentSoft'],
-    good: ['bg', 'card', 'goodSoft'], danger: ['bg', 'card', 'accentSoft'], onAccent: ['brand'], onFill: ['fill'], warnText: ['warnBg'], onSlab: ['slab', 'slabSoft'], slabMuted: ['slab'], brand: ['slab'],
+    good: ['bg', 'card', 'goodSoft'], danger: ['bg', 'card', 'accentSoft'], onAccent: ['brand'], onFill: ['fill'], warnText: ['warnBg', 'card'], onSlab: ['slab', 'slabSoft'], slabMuted: ['slab'], brand: ['slab'],
   };
   for (const name of ['light', 'dark']) {
     const c = palette(name);
@@ -1271,9 +1271,6 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
       assert.ok(ratio(c[fg], c[bg]) >= 4.5, `${name}: ${fg} on ${bg} is ${ratio(c[fg], c[bg]).toFixed(2)}:1`);
     }
   }
-  // The slab (scoreboard.tsx) has its own graphite and text, the same in both themes.
-  const slab = /bg: dark \? '(#\w+)' : '(#\w+)', soft: [^,]+, text: '(#\w+)', muted: '(#\w+)', mint: '(#\w+)'/.exec(readFileSync('src/scoreboard.tsx', 'utf8'))!;
-  for (const bg of slab.slice(1, 3)) for (const fg of slab.slice(3)) assert.ok(ratio(fg, bg) >= 4.5, `slab: ${fg} on ${bg} is ${ratio(fg, bg).toFixed(2)}:1`);
 });
 
 test('charts: round axis steps, week names, one unit per lift, and your best', async () => {

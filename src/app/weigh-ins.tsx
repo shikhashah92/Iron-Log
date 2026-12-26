@@ -36,7 +36,7 @@ export default function WeighIns() {
       </View>
       {trend.length > 1 ? <>
         <T v="label" style={{ marginTop: space.sm }} color={slab.muted}>Trend since {dateWithYear(first.date)}</T>
-        <BigFig v={signed(diff(first.trend, last.trend))} unit={unit} size={72} color={slab.text} quiet={slab.muted} />
+        <BigFig v={signed(diff(first.trend, last.trend))} unit={unit} size={40} color={slab.text} quiet={slab.muted} />
         <T style={{ fontSize: 15, fontWeight: '700' }} color={slab.muted}>{fmtWeight(first.trend, unit)} to {fmtWeight(last.trend, unit)}</T>
       </> : null}
       <T v="small" style={{ marginTop: space.sm }} color={slab.muted}>{list.length ? `${plural(list.length, 'weigh-in')}. Tap one to change or delete it.` : 'None yet. Log your first from Me.'}</T>

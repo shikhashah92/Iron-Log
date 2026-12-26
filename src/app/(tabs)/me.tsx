@@ -62,10 +62,10 @@ export default function Me() {
     <SlabScreen slab={
       <>
         {/* Who's logging: details on tap, the profile switcher, and settings. */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.md }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, marginBottom: space.xs }}>
           <Pressable accessibilityRole="button" accessibilityLabel={`${p.name}: about you`} onPress={() => router.push('/about')} style={{ flex: 1, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: slab.text, alignItems: 'center', justifyContent: 'center' }}>
-              <T style={{ fontWeight: '900', fontSize: 20 }} color={slab.onText}>{p.name.slice(0, 1).toUpperCase()}</T>
+              <T style={{ fontWeight: '800', fontSize: 18 }} color={slab.onText}>{p.name.slice(0, 1).toUpperCase()}</T>
             </View>
             <View style={{ flex: 1, minWidth: 0 }}>
               <T numberOfLines={1} style={{ fontWeight: '800', fontSize: 18 }} color={slab.text}>{p.name}</T>
@@ -92,10 +92,10 @@ export default function Me() {
               <View style={{ flex: 1 }} />
               {due ? <T v="label" color={slab.gain}>Weigh-in due</T> : null}
             </View>
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', flexWrap: 'wrap', columnGap: space.md }}>
-              <BigFig v={String(w(now.trend))} unit={units.weight} size={80} color={slab.text} quiet={slab.muted} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: space.lg }}>
+              <BigFig v={String(w(now.trend))} unit={units.weight} size={44} color={slab.text} quiet={slab.muted} />
               {/* The plan, said beside the figure; tap to change it. */}
-              <Pressable accessibilityRole="button" onPress={() => router.push('/target')} style={{ flexGrow: 1, flexBasis: 120, minHeight: 48, justifyContent: 'center', paddingBottom: 10 }}>
+              <Pressable accessibilityRole="button" onPress={() => router.push('/target')} style={{ flexGrow: 1, flexBasis: 120, minHeight: 48, justifyContent: 'center' }}>
                 {p.target ? <>
                   <T style={{ fontSize: 16, fontWeight: '800' }} color={slab.text}>{status?.label === 'Target reached' ? `Target ${fmtWeight(p.target.weight, units.weight)}` : `${toGo} ${units.weight} to go`}</T>
                   <T style={{ fontSize: 14, fontWeight: '700' }} color={good ? slab.gain : slab.muted}>{standing}</T>
@@ -112,8 +112,8 @@ export default function Me() {
           <T style={{ marginTop: space.sm }} color={slab.muted}>Log your first weigh-in. Weigh at the same time of day, ideally in the morning before breakfast.</T>
         </>}
         {/* Mint only when it's the thing to do now: a weigh-in due, or the first one. */}
-        <Button title="Log weigh-in" icon="add" kind={due || !now ? 'primary' : 'ink'} onPress={() => router.push('/weigh-in')}
-          style={{ marginTop: space.lg, ...(due || !now ? {} : { backgroundColor: 'transparent', borderWidth: 2, borderColor: slab.text }) }} />
+        <Button title="Log weigh-in" icon="add" kind={due || !now ? 'primary' : 'secondary'} onPress={() => router.push('/weigh-in')}
+          style={{ marginTop: space.lg }} />
       </>
     }>
       {now && <>

@@ -58,7 +58,7 @@ export default function Training() {
         })}
       </View>
       <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginTop: space.md }}>
-        <T style={figure(44)}>{days.length}</T>
+        <T style={figure(32)}>{days.length}</T>
         <T>{days.length === 1 ? 'day' : 'days'} a week{p.weeklyGoal && days.length !== p.weeklyGoal ? <T color={c.muted}> · your goal is {p.weeklyGoal}</T> : null}</T>
       </View>
       <Head title="Time" rule={false} />

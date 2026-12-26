@@ -1,4 +1,4 @@
-// Scoreboard pieces for the screens about your numbers: the graphite slab with the one headline figure, section heads,
+// Scoreboard pieces for the screens about your numbers: the top card with the one headline figure, section heads,
 // figures side by side under a rule, and a chart's key.
 import type { ReactNode } from 'react';
 import { ScrollView, View, type TextStyle, type ViewStyle } from 'react-native';
@@ -7,16 +7,17 @@ import { useTheme } from './store';
 import { MAX_WIDTH, T } from './ui';
 import { radius, space } from './theme';
 
-/** The slab is graphite in light and near-black in dark, so its text colours are its own. `gain` is only for a gain or what's due now. */
+/**
+ * The card at the top of a screen: the page's own card colours, so the figure leads and not the block behind it. `mint`
+ * and `gain` are the readable mint, only for a gain or what's due now.
+ */
 export function useSlab() {
-  const { dark } = useTheme();
-  return dark
-    ? { bg: '#0F1214', text: '#F7F7F5', onText: '#1D2125', muted: '#8B9299', soft: '#2B3136', gain: '#16E29A' }
-    : { bg: '#1D2125', text: '#F7F7F5', onText: '#1D2125', muted: '#9AA0A6', soft: '#343A40', gain: '#16E29A' };
+  const { c } = useTheme();
+  return { bg: c.card, line: c.border, text: c.text, onText: c.card, muted: c.muted, soft: c.chip, mint: c.accent, gain: c.good };
 }
 
-/** A figure in the heaviest weight, as tall as its line. */
-export const fig = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.05), fontWeight: '900', letterSpacing: -0.045 * size });
+/** A figure in a heavy weight, as tall as its line. */
+export const fig = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.05), fontWeight: '800', letterSpacing: -0.03 * size });
 /** The biggest size (up to `max`) at which `text` fits `width`: heavy figures run about 0.62 em each. */
 export const fitFig = (text: string, max: number, width: number) => Math.min(max, Math.floor(width / (Math.max(1, text.length) * 0.62)));
 
@@ -25,7 +26,7 @@ export function BigFig({ v, unit, size, color, quiet }: { v: string; unit?: stri
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
       <T style={fig(size)} color={color}>{v}</T>
-      {unit ? <T style={{ fontSize: Math.max(16, Math.round(size * 0.28)), fontWeight: '800' }} color={quiet}>{unit}</T> : null}
+      {unit ? <T style={{ fontSize: Math.max(16, Math.round(size * 0.4)), fontWeight: '800' }} color={quiet}>{unit}</T> : null}
     </View>
   );
 }
@@ -39,7 +40,7 @@ export function SlabScreen({ slab, children, edges = [] }: { slab: ReactNode; ch
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 180 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: p.bg }}><View style={[column, { paddingTop: space.sm, paddingBottom: space.xl }]}>{slab}</View></View>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}><View style={[column, { paddingTop: space.xs, paddingBottom: space.lg }]}>{slab}</View></View>
         <View style={column}>{children}</View>
       </ScrollView>
     </SafeAreaView>
@@ -68,7 +69,7 @@ export interface Figure { k: string; v: string; note?: string; gain?: boolean }
 export function Figures({ items, slab, style }: { items: Figure[]; slab?: boolean; style?: ViewStyle }) {
   const { c } = useTheme();
   const p = useSlab();
-  const [ink, quiet, rule, gain] = slab ? [p.text, p.muted, p.soft, p.gain] : [c.text, c.muted, c.border, c.good];
+  const [ink, quiet, rule, gain] = slab ? [p.text, p.muted, p.line, p.gain] : [c.text, c.muted, c.border, c.good];
   const size = Math.max(...items.map((x) => x.v.length)) > 6 ? 20 : 24;
   return (
     <View style={[{ flexDirection: 'row', borderTopWidth: slab ? 1 : 2, borderTopColor: slab ? rule : ink, paddingTop: space.md }, style]}>

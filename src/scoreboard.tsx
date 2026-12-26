@@ -1,4 +1,4 @@
-// The Scoreboard look for Home, Train, the template preview and the picker: a graphite slab for the one thing that
+// The Scoreboard look for Home, Train, the template preview and the picker: a top card for the one thing that
 // matters now, big figures, and flat rows under small-capital headings instead of a stack of cards.
 import type { ReactNode } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type TextStyle, type ViewStyle } from 'react-native';
@@ -8,19 +8,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { daysAgo, elapsed, estOneRM, bestSet, fmtSet, getEx, hasArt, historyOf, inUnit, isEmptySet, isFav, isTimed, num, plural, shortDate, stopwatch, today, toggleFav, topLoad, type Template, type View as LogView, type Workout } from './model';
 import { useLog, useTheme } from './store';
 import { useNow } from './timer';
+import { useSlab } from './figures';
 import { Illustration, openExercise, Thumb } from './components';
 import { Button, IconButton, MAX_WIDTH, T } from './ui';
 import { caps, font, radius, space } from './theme';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
-/** The slab is graphite in both themes (a shade under the page in the dark), so its text is always the light one. */
-export function useSlab() {
-  const { dark } = useTheme();
-  return { bg: dark ? '#0F1214' : '#1D2125', soft: dark ? '#23292E' : '#30363C', text: '#F7F7F5', muted: '#A4AAB0', mint: '#16E29A' };
-}
-/** A figure (or a name in capitals) at any size. */
-export const figure = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.02), fontWeight: '900', letterSpacing: -0.045 * size });
+export { useSlab };
+/** A figure (or a name) at any size. */
+export const figure = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.02), fontWeight: '800', letterSpacing: -0.03 * size });
 const inner: ViewStyle = { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space.lg };
 /** The width text has to fit in: the content column, less any padding of its own. */
 export const useColumn = (pad = 0) => Math.min(MAX_WIDTH, useWindowDimensions().width) - 2 * space.lg - 2 * pad;
@@ -34,7 +31,7 @@ export function ago(day: string): string {
 export const lastOf = (v: LogView, t: Template) => v.workouts.find((w) => !w.active && (w.templateId === t.id || w.name === t.name));
 const exerciseNames = (v: LogView, t: Template) => t.exercises.map((e) => getEx(v, e.exerciseId).name).join(', ');
 
-/** A page that opens with a full-width slab. The strip behind the phone's status bar stays graphite as you scroll. */
+/** A page that opens with a full-width slab. The strip behind the phone's status bar keeps its colour as you scroll. */
 export function SlabScreen({ slab, children }: { slab: ReactNode; children: ReactNode }) {
   const { c } = useTheme();
   const p = useSlab();
@@ -42,7 +39,7 @@ export function SlabScreen({ slab, children }: { slab: ReactNode; children: Reac
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 180 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: p.bg }}><View style={[inner, { paddingTop: space.md, paddingBottom: space.lg }]}>{slab}</View></View>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}><View style={[inner, { paddingTop: space.xs, paddingBottom: space.md }]}>{slab}</View></View>
         <View style={inner}>{children}</View>
       </ScrollView>
     </View>
@@ -50,29 +47,27 @@ export function SlabScreen({ slab, children }: { slab: ReactNode; children: Reac
 }
 /** The same slab inside a page. */
 export function SlabCard({ children }: { children: ReactNode }) {
-  return <View style={{ backgroundColor: useSlab().bg, borderRadius: radius.lg, padding: space.lg }}>{children}</View>;
+  const p = useSlab();
+  return <View style={{ backgroundColor: p.bg, borderWidth: 1, borderColor: p.line, borderRadius: radius.lg, padding: space.lg }}>{children}</View>;
 }
 
-/** The logo for the slab: the reversed mark, whatever the theme (see BrandMark). */
+/** The logo at the top of Home (see BrandMark). */
 export function SlabBrand() {
-  const p = useSlab();
+  const p = useSlab(), { dark } = useTheme();
   const word: TextStyle = { fontSize: 24, fontWeight: '800', letterSpacing: -0.84 };
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Uplift" style={{ flexDirection: 'row', alignItems: 'center', gap: 7 }}>
-      <Image source={{ uri: 'brand/mark-reversed.svg' }} style={{ width: 32, height: 32 }} />
+      <Image source={{ uri: dark ? 'brand/mark-reversed.svg' : 'brand/mark.svg' }} style={{ width: 32, height: 32 }} />
       <T style={word} color={p.text}>up<T style={word} color={p.mint}>lift</T></T>
     </View>
   );
 }
 
-/** A workout's name as a headline: as big as its longest word allows, smaller when it's a long one. */
-export function BigName({ name, max = 84, pad = 0 }: { name: string; max?: number; pad?: number }) {
+/** A workout's name as the headline, smaller only when its longest word wouldn't fit. */
+export function BigName({ name, max = 32, pad = 0 }: { name: string; max?: number; pad?: number }) {
   const w = useColumn(pad), p = useSlab();
-  const words = name.split(/\s+/), longest = Math.max(1, ...words.map((x) => x.length));
-  // Several words: one line if that leaves it big enough, else it wraps.
-  const fit = words.length > 1 ? Math.max(name.length > 24 ? 34 : 48, w / (name.length * 0.7)) : max;
-  const size = Math.max(28, Math.min(max, fit, w / (longest * 0.74)));
-  return <T numberOfLines={3} style={{ ...figure(Math.floor(size)), textTransform: 'uppercase', marginTop: 6 }} color={p.text}>{name}</T>;
+  const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
+  return <T numberOfLines={2} style={{ ...figure(Math.floor(Math.min(max, w / (longest * 0.66)))), marginTop: 4 }} color={p.text}>{name}</T>;
 }
 
 /** Why this workout is next. Small capitals only while it's short: a sentence reads better as one. */
@@ -81,7 +76,7 @@ export function SlabReason({ text }: { text: string }) {
   return text.length > 30 ? <T v="small" style={{ fontWeight: '700' }} color={p.mint}>{text}</T> : <T v="label" color={p.mint}>{text}</T>;
 }
 
-/** A button on the slab that isn't the main one: quiet graphite, or just words (`link`). */
+/** A button on the slab that isn't the main one: quiet grey, or just words (`link`). */
 export function SlabButton({ title, onPress, icon, link }: { title: string; onPress: () => void; icon?: Icon; link?: boolean }) {
   const p = useSlab();
   return (
@@ -95,16 +90,16 @@ export function SlabButton({ title, onPress, icon, link }: { title: string; onPr
 
 /** One block per set, mint once it's done. */
 function Blocks({ done, total }: { done: number; total: number }) {
-  const p = useSlab();
+  const p = useSlab(), { c } = useTheme();
   return (
     <View style={{ flexDirection: 'row', gap: total > 30 ? 1 : 3 }}>
-      {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 8, borderRadius: 2, backgroundColor: i < done ? p.mint : p.soft }} />)}
+      {Array.from({ length: total }, (_, i) => <View key={i} style={{ flex: 1, height: 8, borderRadius: 2, backgroundColor: i < done ? c.brand : p.soft }} />)}
     </View>
   );
 }
 
 /** The workout in progress: its clock, how far along it is, the next set, and Resume. */
-export function LiveSlab({ w, max = 84, pad = 0 }: { w: Workout; max?: number; pad?: number }) {
+export function LiveSlab({ w, max = 44, pad = 0 }: { w: Workout; max?: number; pad?: number }) {
   const { v } = useLog();
   const p = useSlab();
   const time = stopwatch(elapsed(w, useNow(!w.pausedAt)));
@@ -123,7 +118,7 @@ export function LiveSlab({ w, max = 84, pad = 0 }: { w: Workout; max?: number; p
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 6 }}>
         <T style={figure(size)} color={p.text}>{time}</T>
         {sets.length ? <View style={{ alignItems: 'flex-end', paddingBottom: 6 }}>
-          <T style={figure(28)} color={p.text}>{done}<T style={{ ...figure(28), fontWeight: '500' }} color={p.muted}>/{sets.length}</T></T>
+          <T style={figure(22)} color={p.text}>{done}<T style={{ ...figure(22), fontWeight: '500' }} color={p.muted}>/{sets.length}</T></T>
           <T v="label" color={p.muted}>sets</T>
         </View> : null}
       </View>
@@ -133,7 +128,7 @@ export function LiveSlab({ w, max = 84, pad = 0 }: { w: Workout; max?: number; p
           Next: <T style={{ fontSize: 15, fontWeight: '700' }} color={p.text}>{getEx(v, at.exerciseId).name}</T>, set {j + 1}{isEmptySet(v, at.exerciseId, set) ? '' : ` · ${fmtSet(set, getEx(v, at.exerciseId), v.unit).replace('×', ' × ')}`}
         </>}
       </T>
-      <Button title="Resume workout" icon="play" onPress={() => router.push('/active')} style={{ minHeight: 60, marginTop: space.lg }} />
+      <Button title="Resume workout" icon="play" onPress={() => router.push('/active')} style={{ marginTop: space.md }} />
     </>
   );
 }
@@ -141,7 +136,7 @@ export function LiveSlab({ w, max = 84, pad = 0 }: { w: Workout; max?: number; p
 /** What a template holds, for the slab: "6 exercises · Bench Press, Overhead Press, …". */
 export function SlabContents({ t }: { t: Template }) {
   const { v } = useLog();
-  return <T numberOfLines={2} style={{ fontSize: 15, lineHeight: 21, marginTop: space.sm }} color={useSlab().muted}>{plural(t.exercises.length, 'exercise')} · {exerciseNames(v, t)}</T>;
+  return <T numberOfLines={1} style={{ fontSize: 15, lineHeight: 21, marginTop: 2 }} color={useSlab().muted}>{plural(t.exercises.length, 'exercise')} · {exerciseNames(v, t)}</T>;
 }
 
 /** A section heading in small capitals. `right` is plain text; with `onPress` it's a button (44 px tall). */
@@ -293,7 +288,7 @@ export function LiftRow({ id, last }: { id: string; last: boolean }) {
           </svg>
         )}
         <View style={{ minWidth: 56, alignItems: 'flex-end' }}>
-          <T style={figure(28)}>{l.value}</T>
+          <T style={figure(22)}>{l.value}</T>
           {l.value === '–' ? null : <T v="small" style={{ fontSize: 12 }}>{l.unit}</T>}
         </View>
       </Pressable>

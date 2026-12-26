@@ -20,7 +20,7 @@ export default function ChallengeInvite() {
   const d = readChallenge(`?c=${code}`);
   if (!d) {
     return (
-      <SlabScreen label="Challenge" onClose={goBack} slab={<View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(34)} color={p.text}>That link didn’t open</T></View>}>
+      <SlabScreen label="Challenge" onClose={goBack} slab={<View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>That link didn’t open</T></View>}>
         <EmptyArt id="stretching">This link doesn’t hold a challenge Uplift can read. Ask your friend to send it again.</EmptyArt>
       </SlabScreen>
     );
@@ -41,7 +41,7 @@ export default function ChallengeInvite() {
     <SlabScreen label="A challenge for you" onClose={goBack} slab={
       <>
         {d.from ? <T v="label" color={p.mint} style={{ marginTop: space.md }}>From {d.from}</T> : null}
-        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(42)} color={p.text}>{d.name}</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>{d.name}</T></View>
         <Figures items={[[unit, challengeNum(d, v, d.target)], [d.days === 1 ? 'day to do it' : 'days to do it', d.days]]} />
         <T style={{ marginTop: space.lg, marginBottom: space.xl, lineHeight: 24 }} color={p.muted}>The task: {what}, within {plural(d.days, 'day')} of accepting.</T>
         {already ? <Outline title="See my challenges" onSlab onPress={() => router.replace('/challenges')} /> : <Button title="Accept the challenge" icon="checkmark" onPress={accept} />}

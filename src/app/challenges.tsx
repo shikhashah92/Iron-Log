@@ -48,7 +48,7 @@ export default function Challenges() {
   return (
     <SlabScreen label="Challenges" onClose={goBack} slab={now ? board(now, true) : (
       <>
-        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(38)} color={p.text}>You against the clock</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>You against the clock</T></View>
         <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 22 }} color={p.muted}>Pick one below. Your workouts count toward it automatically.</T>
       </>
     )}>
@@ -92,15 +92,15 @@ function Board({ p, onSlab, onShare, onLeave }: { p: NonNullable<ReturnType<type
   const { c } = useTheme();
   const s = useSlab();
   const fg = onSlab ? s.text : c.text, muted = onSlab ? s.muted : c.muted;
-  const best = p.def.kind === 'best', size = onSlab ? 72 : 44;
+  const best = p.def.kind === 'best', size = onSlab ? 40 : 32;
   const show = (n: number) => (best ? challengeNum(p.def, v, n) : num(n));
   const gain = onSlab ? s.mint : c.good;
   return (
     <View style={{ gap: space.sm }}>
-      <T style={figure(onSlab ? 28 : 20)} color={fg}>{p.def.name}</T>
+      <T style={figure(onSlab ? 22 : 20)} color={fg}>{p.def.name}</T>
       {p.def.from ? <T v="small" color={muted}>From {p.def.from}</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: space.md }}>
-        <T style={figure(size)} color={fg}>{show(p.done)}<T style={{ ...figure(size / 2), fontWeight: '500' }} color={muted}> / {show(p.target)}</T></T>
+        <T style={figure(size)} color={fg}>{show(p.done)}<T style={{ ...figure(size / 1.6), fontWeight: '500' }} color={muted}> / {show(p.target)}</T></T>
         <T v="label" color={muted} style={{ paddingBottom: size / 9 }}>{best ? 'best so far, ' : ''}{challengeUnit(p.def, v)}</T>
       </View>
       <Blocks done={p.done} target={p.target} onSlab={onSlab} spent={p.over} />
