@@ -298,6 +298,15 @@ function MuscleRank() {
       <Ionicons name="chevron-forward" size={16} color={c.muted} />
     </Pressable>
   );
+  const group = !!sel && !Object.hasOwn(MUSCLES, sel);
+  // The count and exercises for what's chosen, right under where it was tapped: the list, or the body.
+  const detail = sel && (
+        <View accessibilityLiveRegion="polite" style={{ borderTopWidth: 2, borderTopColor: c.text, marginTop: space.md, paddingTop: space.sm }}>
+          <T v="small" style={{ color: c.text }}>{info}</T>
+          <T v="label" style={{ marginTop: space.sm }}>Exercises for it</T>
+          {exercisesFor(v, sel).map((ex) => link(ex.name, () => openExercise(ex.id)))}
+        </View>
+      );
   return (
     <>
       <Head title="Sets by muscle" right={PERIODS.find((x) => x.id === period)!.label} />
@@ -326,6 +335,7 @@ function MuscleRank() {
           </Pressable>
         ))}
       </View>
+      {group && detail}
       <View style={{ marginTop: space.lg }}>
         <BodyMap fill={(k) => shade(sets[k])} selected={picked} onPress={tap} />
       </View>
@@ -334,13 +344,7 @@ function MuscleRank() {
         {[0, 0.25, 0.5, 0.75, 1].map((t) => <View key={t} style={{ width: 16, height: 10, borderRadius: 3, backgroundColor: mix(c.border, c.brand, t) }} />)}
         <T v="small" style={{ fontSize: 12, flex: 1 }}>More · tap a muscle</T>
       </View>
-      {sel && (
-        <View accessibilityLiveRegion="polite" style={{ borderTopWidth: 2, borderTopColor: c.text, marginTop: space.md, paddingTop: space.sm }}>
-          <T v="small" style={{ color: c.text }}>{info}</T>
-          <T v="label" style={{ marginTop: space.sm }}>Exercises for it</T>
-          {exercisesFor(v, sel).map((ex) => link(ex.name, () => openExercise(ex.id)))}
-        </View>
-      )}
+      {!group && detail}
     </>
   );
 }

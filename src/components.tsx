@@ -216,7 +216,7 @@ export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in 
   const covers = (s: ChartSeries, d: string) => (s.style === 'dots' ? s.points.some((p) => p.date === d) : s.points.some((p) => p.date <= d) && s.points.some((p) => p.date >= d));
   const readings = shownAt ? read.filter((s) => s.points.length && covers(s, shownAt)).map((s) => ({ s, p: nearest(s.points, shownAt) })) : [];
   const now = today(), future = last > now && first <= now; // a plan running ahead: mark where today is
-  const top = peak && series[0]?.points.length ? series[0].points.reduce((a, b) => (b.v >= a.v ? b : a)) : null;
+  const top = peak && series[0]?.points.length ? series[0].points.reduce((a, b) => (b.v > a.v ? b : a)) : null;
   return (
     <View style={{ marginVertical: space.sm }}>
     <View accessibilityLiveRegion="polite" style={{ minHeight: 22, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md }}>

@@ -20,6 +20,16 @@ export const fig = (size: number): TextStyle => ({ fontSize: size, lineHeight: M
 /** The biggest size (up to `max`) at which `text` fits `width`: heavy figures run about 0.62 em each. */
 export const fitFig = (text: string, max: number, width: number) => Math.min(max, Math.floor(width / (Math.max(1, text.length) * 0.62)));
 
+/** A big figure with its unit small beside it. */
+export function BigFig({ v, unit, size, color, quiet }: { v: string; unit?: string; size: number; color: string; quiet: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
+      <T style={fig(size)} color={color}>{v}</T>
+      {unit ? <T style={{ fontSize: Math.max(16, Math.round(size * 0.28)), fontWeight: '800' }} color={quiet}>{unit}</T> : null}
+    </View>
+  );
+}
+
 /** A scrolling screen led by a full-width slab. */
 export function SlabScreen({ slab, children, edges = [] }: { slab: ReactNode; children: ReactNode; edges?: 'bottom'[] }) {
   const { c } = useTheme();
