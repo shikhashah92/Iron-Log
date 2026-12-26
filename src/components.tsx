@@ -11,7 +11,7 @@ import { GROUPS } from './exercises';
 import { drawWorkout, shareWorkout } from './share';
 import { ask, menu, notify } from './io';
 import { useLog, useTheme } from './store';
-import { adjustRest, stopRest, useRest, useRestLabel } from './timer';
+import { useRest } from './timer';
 import { Button, Card, Chip, Field, Gap, MAX_WIDTH, Segmented, T } from './ui';
 import { sans, radius, space } from './theme';
 import { isAndroid, isIOS, isStandalone } from './pwa';
@@ -388,41 +388,11 @@ export function WorkoutBar({ bottom }: { bottom: number }) {
   );
 }
 
-/** The rest countdown, floating above the tab bar on every screen while it runs. `docked`: sits below the content instead of over it. */
-export function RestBar({ bottom = 12, docked }: { bottom?: number; docked?: boolean }) {
-  const left = useRest();
-  const label = useRestLabel();
-  const { c } = useTheme();
-  if (left === null) return null;
-  const done = left <= 0;
-  const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`;
-  const btn = (label: string, onPress: () => void, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress}
-      style={({ pressed }) => [st.tb, { backgroundColor: c.chip, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}>
-      <T style={{ fontFamily: sans, fontSize: 13 }}>{label}</T>
-    </Pressable>
-  );
-  return (
-    <View style={[st.fabWrap, { bottom, paddingHorizontal: space.lg }, docked && { position: 'relative', bottom: 0, paddingVertical: space.sm }]}>
-      <View accessibilityRole="timer" accessibilityLiveRegion="polite" style={[st.rest, { backgroundColor: c.card, borderColor: c.border }]}>
-        <T v="label" numberOfLines={2} style={{ fontSize: 11, maxWidth: 72 }}>{done ? 'Go' : label}</T>
-        <T style={{ fontFamily: sans, fontSize: 24, minWidth: 64, color: done ? c.good : c.text }}>{clock}</T>
-        {btn('−15', () => adjustRest(-15), 'Rest 15 seconds less')}
-        {btn('+15', () => adjustRest(15), 'Rest 15 seconds more')}
-        <View style={{ flex: 1 }} />
-        {btn('Done', stopRest, 'Stop rest timer')}
-      </View>
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
   fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', pointerEvents: 'box-none' },
   fab: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' },
-  rest: { width: '100%', maxWidth: MAX_WIDTH - 2 * space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm + 2, borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' },
-  tb: { minWidth: 44, minHeight: 40, paddingHorizontal: space.sm, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
 /** Passphrase entry for encrypted backups. mode "set" asks twice and explains that it can't be recovered. */
