@@ -1249,7 +1249,7 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
   const ratio = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
   const on: Record<string, string[]> = {
     text: ['bg', 'card', 'chip', 'field'], muted: ['bg', 'card', 'chip'], hint: ['field', 'card'], accent: ['bg', 'card', 'accentSoft'],
-    good: ['bg', 'card', 'goodSoft'], danger: ['bg', 'card', 'accentSoft'], onAccent: ['brand'], onFill: ['fill'], warnText: ['warnBg'],
+    good: ['bg', 'card', 'goodSoft'], danger: ['bg', 'card', 'accentSoft'], onAccent: ['brand'], onFill: ['fill'], warnText: ['warnBg'], onSlab: ['slab', 'slabSoft'], slabMuted: ['slab'], brand: ['slab'],
   };
   for (const name of ['light', 'dark']) {
     const c = palette(name);

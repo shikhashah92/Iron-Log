@@ -13,7 +13,7 @@ import { applySuggestion, suggestFor, usesSuggestion } from './fun';
 import { startRest, startSteps } from './timer';
 import { ask, choose, confirm, menu, notify } from './io';
 import { ExArt, openExercise } from './components';
-import { Button, Card, selectAll, T } from './ui';
+import { Button, selectAll, T } from './ui';
 import { sans, radius, space } from './theme';
 
 /** Apply a change to one workout, always to its latest stored version. */
@@ -85,14 +85,47 @@ export function useWorkoutFlow() {
   return { start, finish, cancel };
 }
 
+/** The set to do next: the first unticked one, in order. Null when every set is ticked. */
+export function currentSet(w: Workout): { i: number; j: number } | null {
+  for (let i = 0; i < w.exercises.length; i++) {
+    const j = w.exercises[i].sets.findIndex((x) => x.done === false);
+    if (j >= 0) return { i, j };
+  }
+  return null;
+}
+
+/** Tick or untick a set, from its row or from the dock. A ticked lifting set starts the rest timer. */
+export function useTick(workout: Workout) {
+  const { v, log } = useLog();
+  const edit = useEditWorkout(workout.id);
+  return (i: number, j: number) => {
+    const ex = getEx(v, workout.exercises[i].exerciseId), roundsCount = ex.yoga === 'rounds'; // Surya Namaskar: rounds alone can be ticked
+    // Decide from the saved set, not this render's copy: a number typed a moment ago may have only just been saved.
+    let outcome: 'ticked' | 'unticked' | 'empty' = 'empty';
+    edit((w) => {
+      const r = toggleDone(w, i, j, roundsCount);
+      outcome = r.ticked ? 'ticked' : r.workout === w ? 'empty' : 'unticked';
+      return r.workout;
+    });
+    if (outcome === 'empty') return notify(`Enter ${roundsCount ? 'the rounds' : ex.yoga === 'hold' ? 'how long you held it' : isTimed(ex) ? 'the time' : ex.metric === 'secs' ? 'secs' : 'reps'} first`);
+    // Ticked a lifting set (not a run or class): rest starts, unless the next exercise of a superset comes first.
+    if (outcome === 'ticked' && !isTimed(ex) && restsAfter(workout, i)) startRest(log.settings.restSecs);
+  };
+}
+
 const prevText = (s: SetRow | undefined, ex: ReturnType<typeof getEx>, u: WeightUnit) => (s ? fmtSet(s, ex, u).replace('×', ' × ') : '—');
 
-/** Every exercise of a workout as a Strong-style table: Set · Previous · kg · Reps · ✓. `live`: sets can be ticked. */
+/**
+ * Every exercise of a workout as a table: Set · Previous · kg · Reps · ✓. `live`: sets can be ticked, and only the
+ * exercise you are on is open; the ones done and the ones to come are a line each (tap to open).
+ */
 export function WorkoutEditor({ workout, live }: { workout: Workout; live: boolean }) {
-  const { v, log } = useLog();
+  const { v } = useLog();
   const { c } = useTheme();
   const edit = useEditWorkout(workout.id);
-  const [opened, setOpened] = useState<number[]>([]); // finished exercises tapped open again
+  const [opened, setOpened] = useState<number[]>([]); // folded exercises tapped open
+  const cur = live ? currentSet(workout) : null;
+  const curGroup = cur ? workout.exercises[cur.i].group : undefined;
   // The set just swiped out, for a few seconds. Kept here, not in its table: that folds away if every set left is ticked.
   const [gone, setGone] = useState<{ i: number; exerciseId: string; j: number; set: SetRow; label: string } | null>(null);
   useEffect(() => {
@@ -148,24 +181,25 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
           const pick = await menu(ex.name, opts.map(([label, , destructive]) => ({ label, destructive })));
           if (pick !== null) await opts[pick][1]();
         }
-        // Every set ticked: one line, so the next exercise comes up. Tap to open it again.
-        if (live && e.sets.length && e.sets.every((x) => x.done !== false) && !opened.includes(i)) {
+        // Folded to one line: every set ticked, or not started and not the exercise you're on (nor its superset partner).
+        const allDone = e.sets.length > 0 && e.sets.every((x) => x.done !== false);
+        const waiting = !!cur && i !== cur.i && !(curGroup !== undefined && e.group === curGroup) && e.sets.length > 0 && e.sets.every((x) => x.done === false);
+        if (live && (allDone || waiting) && !opened.includes(i)) {
           const work = e.sets.filter((x) => x.kind !== 'W'), same = work.length > 1 && work.every((x) => x.w === work[0].w && x.r === work[0].r);
           return (
-            <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, done. Open`} onPress={() => setOpened([...opened, i])}>
-              <Card style={{ marginBottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.md }}>
-                <Ionicons name="checkmark-circle" size={22} color={c.accent} />
-                <T numberOfLines={1} style={{ flex: 1, fontWeight: '600' }}>{ex.name}</T>
-                <T v="mono" numberOfLines={1} style={{ fontSize: 12, flexShrink: 1 }}>{same ? `${work.length} × ${fmtSet(work[0], ex, v.unit)}` : work.map((x) => fmtSet(x, ex, v.unit)).join('  ')}</T>
-                <Ionicons name="chevron-down" size={18} color={c.muted} />
-              </Card>
+            <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, ${allDone ? 'done' : 'to come'}. Open`} onPress={() => setOpened([...opened, i])}
+              style={[st.line, { borderBottomColor: c.border }]}>
+              {allDone ? <View style={{ width: 36, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={24} color={c.accent} /></View> : <ExArt id={e.exerciseId} size={36} />}
+              <T numberOfLines={1} style={{ flex: 1, fontWeight: '700' }}>{ex.name}</T>
+              <T v="mono" numberOfLines={1} style={{ fontSize: 13, flexShrink: 1, maxWidth: '42%' }}>{same ? `${work.length} × ${fmtSet(work[0], ex, v.unit)}` : work.map((x) => fmtSet(x, ex, v.unit)).join('  ')}</T>
+              <Ionicons name="chevron-down" size={18} color={c.muted} />
             </Pressable>
           );
         }
         return (
-          <Card key={`${e.exerciseId}-${i}`} style={{ marginBottom: space.md, paddingBottom: space.md,
-            // A superset: its exercises sit close together with a mint edge, so they read as one block.
-            ...(inSuperset ? { borderLeftWidth: 4, borderLeftColor: c.brand, marginBottom: workout.exercises[i + 1]?.group === e.group ? 6 : space.md } : {}) }}>
+          <View key={`${e.exerciseId}-${i}`} style={{ paddingVertical: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border,
+            // A superset: its exercises share a mint edge, so they read as one block.
+            ...(inSuperset ? { borderLeftWidth: 4, borderLeftColor: c.brand, paddingLeft: space.md, ...(workout.exercises[i + 1]?.group === e.group ? { borderBottomWidth: 0, paddingBottom: 0 } : {}) } : {}) }}>
             {firstOfSuperset && (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: space.xs }}>
                 <Ionicons name="link-outline" size={14} color={c.accent} />
@@ -175,7 +209,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <ExArt id={e.exerciseId} size={36} />
               <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)} style={{ flex: 1 }}>
-                <T numberOfLines={2} style={{ fontFamily: sans, fontWeight: '600', fontSize: 20 }} color={c.accent}>{ex.name}</T>
+                <T v="title" numberOfLines={2}>{ex.name}</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name} options`} onPress={actions} hitSlop={6} style={st.more}>
                 <Ionicons name="ellipsis-horizontal" size={20} color={c.text} />
@@ -213,7 +247,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
                 </Pressable>
               );
             })()}
-            <SetTable workout={workout} i={i} prev={prev?.sets ?? []} live={live} restSecs={log.settings.restSecs}
+            <SetTable workout={workout} i={i} prev={prev?.sets ?? []} live={live} at={cur?.i === i ? cur.j : -1}
               onSwiped={(j, set, label) => setGone({ i, exerciseId: e.exerciseId, j, set, label })} />
             {live && (ex.yoga === 'hold' || ex.metric === 'secs') && (() => {
               const j = e.sets.findIndex((x) => x.done === false && x.r > 0);
@@ -235,11 +269,11 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             })()}
             {ex.kind === 'cardio' && (() => { const d = e.sets.reduce((t, x) => t + x.w, 0), secs = e.sets.reduce((t, x) => t + x.r, 0); const p = pace(d, secs); return p ? <T v="small" style={{ marginTop: 4 }}>Pace {p}</T> : null; })()}
             <Pressable accessibilityRole="button" accessibilityLabel={`Add a set to ${ex.name}`} onPress={() => edit((w) => addSetTo(w, i, !live))} hitSlop={6}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 40, marginTop: 2 }}>
-              <Ionicons name="add" size={18} color={c.accent} />
-              <T style={{ fontWeight: '600', fontSize: 15 }} color={c.accent}>Add set</T>
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', minHeight: 44, marginTop: 2 }}>
+              <Ionicons name="add" size={18} color={c.text} />
+              <T v="label" color={c.text}>Add set</T>
             </Pressable>
-          </Card>
+          </View>
         );
       })}
       {gone && (
@@ -254,9 +288,10 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
   );
 }
 
-/** Save a number still being typed (fields save on blur) before sets change places. */
-const saveTyping = () => (document.activeElement as HTMLElement | null)?.blur();
+/** Save a number still being typed (fields save on blur) before sets change places, or before the dock acts on one. */
+export const saveTyping = () => (document.activeElement as HTMLElement | null)?.blur();
 
+const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const SLOP = 8, REMOVE_AT = 0.4; // px before a move is a swipe or a scroll; the share of its width a row must travel to go
 /**
  * A row that can be swiped left to remove it. It follows the finger once the move is clearly sideways (up and down still
@@ -320,19 +355,21 @@ function SwipeRow({ on, onRemove, children }: { on: boolean; onRemove: () => voi
           <T style={{ fontWeight: '700', fontSize: 15 }} color={c.card}>Delete</T>
         </div>
       )}
-      <div style={mode === 'rest' ? undefined : { position: 'relative', backgroundColor: c.card, transform: `translateX(${dx}px)`, transition: mode === 'drag' ? undefined : 'transform 180ms ease-out' }}>
+      <div style={mode === 'rest' ? undefined : { position: 'relative', backgroundColor: c.bg, transform: `translateX(${dx}px)`, transition: mode === 'drag' ? undefined : 'transform 180ms ease-out' }}>
         {children}
       </div>
     </div>
   );
 }
 
-function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
-  workout: Workout; i: number; prev: SetRow[]; live: boolean; restSecs: number; onSwiped: (j: number, set: SetRow, label: string) => void;
+/** `at`: the row of the set to do next (-1: none in this exercise), marked so the eye lands on it. */
+function SetTable({ workout, i, prev, live, at, onSwiped }: {
+  workout: Workout; i: number; prev: SetRow[]; live: boolean; at: number; onSwiped: (j: number, set: SetRow, label: string) => void;
 }) {
   const { v } = useLog();
   const { c } = useTheme();
   const edit = useEditWorkout(workout.id);
+  const tick = useTick(workout);
   const e = workout.exercises[i];
   const ex = getEx(v, e.exerciseId);
   const labels = setLabels(e.sets);
@@ -343,7 +380,6 @@ function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
   const reps = ex.yoga === 'hold' ? 'Hold (sec)' : isTimed(ex) ? 'Time (min)' : ex.metric === 'secs' ? 'Secs' : 'Reps';
   // Time first for cardio and activities; yoga reads "3 rounds, 30 s hold".
   const cols = yoga ? ['Rounds', reps] : isTimed(ex) ? [reps, unit] : [unit, reps];
-  const roundsCount = ex.yoga === 'rounds'; // Surya Namaskar: rounds alone can be ticked
   const minus = ex.weightType === 'bodyweight';
   // Rows are keyed by position, so after a swipe they all start afresh: none inherits the removed row's offset or text.
   const [swipes, setSwipes] = useState(0);
@@ -373,19 +409,6 @@ function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
     });
     setSwipes((n) => n + 1);
   }
-  function tick(j: number) {
-    // Decide from the saved set, not this render's copy: a number typed a moment ago may have only just been saved.
-    let outcome: 'ticked' | 'unticked' | 'empty' = 'empty';
-    edit((w) => {
-      const r = toggleDone(w, i, j, roundsCount);
-      outcome = r.ticked ? 'ticked' : r.workout === w ? 'empty' : 'unticked';
-      return r.workout;
-    });
-    if (outcome === 'empty') return notify(`Enter ${roundsCount ? 'the rounds' : yoga && ex.yoga === 'hold' ? 'how long you held it' : isTimed(ex) ? 'the time' : reps.toLowerCase()} first`);
-    // Ticked a lifting set (not a run or class): rest starts, unless the next exercise of a superset comes first.
-    if (outcome === 'ticked' && !isTimed(ex) && restsAfter(workout, i)) startRest(restSecs);
-  }
-
   return (
     <View style={{ marginTop: space.sm }}>
       <View style={st.row}>
@@ -405,15 +428,14 @@ function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
         if (s.kind !== 'W') working++;
         const done = s.done !== false;
         const hint = !done && !s.typed; // last time's numbers, shown grey until you type or tick
-        const bg = live && done ? c.goodSoft : 'transparent';
         return (
           <SwipeRow key={`${swipes}-${j}`} on={live && !done} onRemove={() => swipeOut(j)}>
-          <View style={[st.row, { backgroundColor: bg, borderRadius: radius.sm }]}>
+          <View style={[st.row, j === at && { backgroundColor: c.chip, borderRadius: radius.sm, boxShadow: `inset 3px 0 0 ${c.brand}` }]}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Set ${labels[j]}: change type or delete`} onPress={() => setMenu(j)} style={st.setCol}>
               <T style={{ fontFamily: sans, fontWeight: '600', textAlign: 'center', color: s.kind === 'W' ? c.warnText : s.kind === 'D' ? c.accent : c.text }}>{labels[j]}</T>
               {s.rpe ? <T style={{ fontSize: 9, lineHeight: 11, textAlign: 'center' }} color={c.muted}>@{num(s.rpe)}</T> : null}
             </Pressable>
-            {prev.length > 0 && <T v="mono" numberOfLines={1} style={{ ...st.prevCol, fontSize: 12 }}>{prevText(s.kind === 'W' ? prev.find((p) => p.kind === 'W') : prev.filter((p) => p.kind !== 'W')[working], ex, u)}</T>}
+            {prev.length > 0 && <T v="mono" numberOfLines={1} style={{ ...st.prevCol, fontSize: 13 }}>{prevText(s.kind === 'W' ? prev.find((p) => p.kind === 'W') : prev.filter((p) => p.kind !== 'W')[working], ex, u)}</T>}
             {yoga ? (
               <>
                 <SetInput value={s.w} hint={hint} label={`Set ${labels[j]} rounds`} onCommit={(t) => edit((w) => setValue(w, i, j, 'w', String(Math.round(Number(t.replace(',', '.')) || 0))))} />
@@ -441,8 +463,8 @@ function SetTable({ workout, i, prev, live, restSecs, onSwiped }: {
               </>
             )}
             {live && (
-              <Pressable accessibilityRole="checkbox" aria-checked={done} accessibilityLabel={`Set ${labels[j]} done`} onPress={() => tick(j)}
-                style={[st.tick, { backgroundColor: done ? c.brand : c.chip, borderRadius: radius.sm }]}>
+              <Pressable accessibilityRole="checkbox" aria-checked={done} accessibilityLabel={`Set ${labels[j]} done`} onPress={() => tick(i, j)}
+                style={[st.tick, { backgroundColor: done ? c.brand : j === at ? c.card : c.chip, borderRadius: radius.sm }, done && !STILL && st.stamp]}>
                 <Ionicons name="checkmark" size={20} color={done ? c.onAccent : c.muted} />
               </Pressable>
             )}
@@ -482,11 +504,14 @@ const st = StyleSheet.create({
   setCol: { width: 30, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   prevCol: { flex: 1.3, minWidth: 0 },
   cell: { flex: 1, minWidth: 0 }, // minWidth: web inputs otherwise refuse to shrink below ~20 characters
-  input: { minHeight: 44, borderWidth: 1.5, borderRadius: radius.sm, textAlign: 'center', fontFamily: sans, fontSize: 18, fontWeight: '500' },
+  input: { minHeight: 44, borderWidth: 1.5, borderRadius: radius.sm, textAlign: 'center', fontFamily: sans, fontSize: 20, fontWeight: '800' },
   tick: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   undo: { position: 'sticky', bottom: space.sm, zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md, paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs,
     borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' } as object,
-  more: { minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  more: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  line: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  // A tick lands with a small stamp. Keyframes are a react-native-web style that React Native's types don't know.
+  stamp: { animationKeyframes: [{ from: { transform: 'scale(1.3)' }, to: { transform: 'scale(1)' } }], animationDuration: '140ms', animationTimingFunction: 'ease-out' } as object,
 });
 
 const asked = new Set<string>(); // once per workout per visit, so "Resume" isn't asked again on every screen
