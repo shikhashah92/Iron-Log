@@ -18,13 +18,13 @@ export default function Trophies() {
   return (
     <SlabScreen label="Trophies" onClose={goBack} slab={
       <>
-        <T style={{ ...figure(88), marginTop: space.sm }} color={p.text}>{got}<T style={{ ...figure(40), fontWeight: '500' }} color={p.muted}> / {total}</T></T>
+        <T style={{ ...figure(44), marginTop: space.sm }} color={p.text}>{got}<T style={{ ...figure(24), fontWeight: '500' }} color={p.muted}> / {total}</T></T>
         <T style={{ fontSize: 16 }} color={p.muted}>earned. Worked out from your log, on this phone.</T>
         {next ? (
-          <View style={{ marginTop: space.xl, gap: space.sm }}>
+          <View style={{ marginTop: space.lg, gap: space.sm }}>
             <T v="label" color={p.mint}>{got ? 'Closest' : 'First up'}</T>
             <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', columnGap: space.md }}>
-              <T style={figure(24)} color={p.text}>{next.title}</T>
+              <T style={figure(20)} color={p.text}>{next.title}</T>
               <T style={{ fontSize: 15 }} color={p.muted}>{next.label}</T>
             </View>
             <Blocks done={next.done * next.at} target={next.at} onSlab />

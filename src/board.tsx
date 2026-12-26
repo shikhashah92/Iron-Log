@@ -1,10 +1,11 @@
-// Scoreboard pieces for the rewards, settings and first-run screens: the graphite slab for the one thing that matters,
+// Scoreboard pieces for the rewards, settings and first-run screens: the top card for the one thing that matters,
 // big figures, blocks, and flat sections under a rule.
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type TextStyle, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './store';
+import { useSlab } from './figures';
 import { Illustration } from './components';
 import { isIOS } from './pwa';
 import { blockCount, blockFill } from './rewards';
@@ -13,14 +14,11 @@ import { caps, radius, space } from './theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 
-/** Colours on the slab: graphite in light mode, darker than the page in dark mode. Always light text; `mint` is 4.5:1 here. */
-const slabLight = { bg: '#1D2125', text: '#F7F7F5', muted: '#9AA0A6', soft: '#363D43' };
-const slabDark: typeof slabLight = { bg: '#0F1214', text: '#F7F7F5', muted: '#9AA0A6', soft: '#2B3136' };
 const MINT = '#16E29A';
-export const useSlab = () => ({ ...(useTheme().dark ? slabDark : slabLight), mint: MINT });
+export { useSlab };
 
 /** Heavy figures and headlines, tight as they grow. */
-export const figure = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.05), fontWeight: '900', letterSpacing: -0.04 * size });
+export const figure = (size: number): TextStyle => ({ fontSize: size, lineHeight: Math.round(size * 1.05), fontWeight: '800', letterSpacing: -0.03 * size });
 
 const inner: ViewStyle = { width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', paddingHorizontal: space.lg };
 
@@ -36,8 +34,8 @@ export function SlabScreen({ label, slab, children, onClose, onBack, top }: {
       {/* Outside the scroll, so text never slides under the clock in the installed app. */}
       <View style={{ height: inset, backgroundColor: p.bg }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 96 + bottom }}>
-        <View style={{ backgroundColor: p.bg }}>
-          <View style={[inner, { paddingTop: space.sm, paddingBottom: space.xl }]}>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}>
+          <View style={[inner, { paddingTop: space.xs, paddingBottom: space.lg }]}>
             {top ?? (
               <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
                 {onBack && <View style={{ marginLeft: -space.md }}><IconButton icon="chevron-back" label="Back" onPress={onBack} color={p.text} /></View>}
@@ -85,10 +83,10 @@ export function Blocks({ done, target, height = 22, onSlab, spent }: { done: num
 export function Figures({ items }: { items: [string, string | number][] }) {
   const p = useSlab();
   return (
-    <View style={{ flexDirection: 'row', marginTop: space.xl }}>
+    <View style={{ flexDirection: 'row', marginTop: space.lg }}>
       {items.map(([k, v], i) => (
-        <View key={k} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, paddingRight: space.sm, paddingLeft: i ? space.md : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: p.soft }}>
-          <T style={figure(28)} color={p.text}>{v}</T>
+        <View key={k} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, paddingRight: space.sm, paddingLeft: i ? space.md : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: p.line }}>
+          <T style={figure(24)} color={p.text}>{v}</T>
           <T v="label" color={p.muted} style={{ marginTop: 2 }}>{k}</T>
         </View>
       ))}
@@ -163,7 +161,7 @@ export function Question({ step, total, title, hint, onBack, right, brand, child
     } slab={
       <>
         {brand}
-        <View accessibilityRole="header" style={{ marginTop: space.lg }}><T style={figure(38)} color={p.text}>{title}</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.lg }}><T style={figure(30)} color={p.text}>{title}</T></View>
         <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 22 }} color={p.muted}>{hint}</T>
       </>
     }>{children}</SlabScreen>

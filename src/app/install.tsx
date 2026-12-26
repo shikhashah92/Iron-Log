@@ -23,7 +23,7 @@ export default function Install() {
   return (
     <SlabScreen label="Install" onClose={goBack} slab={
       <>
-        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(42)} color={p.text}>Add to Home Screen</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>Add to Home Screen</T></View>
         <T style={{ marginTop: space.md, lineHeight: 24 }} color={p.muted}>Uplift then opens like an app: full screen, works offline, and your data is less likely to be cleared by the browser.</T>
         {oneTap && <Button title="Install Uplift" icon="download-outline" onPress={async () => { await install(); goBack(); }} style={{ marginTop: space.xl }} />}
       </>

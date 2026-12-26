@@ -13,7 +13,6 @@ import { useForgottenWorkout } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
 import { useCloud } from '../../cloud';
 import { caps, sans } from '../../theme';
-import { useSlab } from '../../scoreboard';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
@@ -25,7 +24,7 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
 
 export default function TabsLayout() {
   const { c } = useTheme();
-  const p = useSlab();
+  const p = { bg: c.slab, soft: c.slabSoft, text: c.onSlab, muted: c.slabMuted, mint: c.brand };
   const narrow = useWindowDimensions().width < 360; // e.g. iPhone SE: smaller labels so "Exercises" fits
   const { bottom } = useSafeAreaInsets(); // home-indicator space in the installed app; 0 in a browser tab
   const { log, replace } = useStore();

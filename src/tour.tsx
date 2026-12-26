@@ -50,12 +50,12 @@ export function TourOverlay({ inset }: { inset: number }) {
         <View accessibilityRole="alert" style={{ width: '100%', maxWidth: 520, backgroundColor: p.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: p.soft, padding: space.lg, boxShadow: '0 8px 30px rgba(0,0,0,0.25)' }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
             <View aria-hidden style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
-              {STEPS.map((x, k) => <View key={x.title} style={{ flex: 1, height: 8, borderRadius: 3, backgroundColor: k <= i ? p.mint : p.soft }} />)}
+              {STEPS.map((x, k) => <View key={x.title} style={{ flex: 1, height: 8, borderRadius: 3, backgroundColor: k <= i ? c.brand : p.soft }} />)}
             </View>
             <T v="label" color={p.muted}>{i + 1} of {STEPS.length}</T>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg }}>
-            <T style={{ ...figure(34), flex: 1 }} color={p.text}>{s.title}</T>
+            <T style={{ ...figure(24), flex: 1 }} color={p.text}>{s.title}</T>
             <Ionicons name={s.icon} size={28} color={p.text} />
           </View>
           <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 23 }} color={p.text}>{s.body}</T>

@@ -65,7 +65,7 @@ export default function TemplateScreen() {
           <View style={{ flexDirection: 'row', borderTopWidth: 2, borderTopColor: c.text, paddingTop: space.md, marginTop: space.sm }}>
             {stats.map(([n, k], i) => (
               <View key={k} accessible accessibilityLabel={`${n} ${k}`} style={{ flex: 1, paddingLeft: i ? space.md : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.border }}>
-                <T style={figure(34)}>{n}</T>
+                <T style={figure(26)}>{n}</T>
                 <T v="label" style={{ marginTop: 4 }}>{k}</T>
               </View>
             ))}

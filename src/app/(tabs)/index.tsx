@@ -56,16 +56,16 @@ export default function Home() {
           </Pressable> : <T v="label" color={p.muted}>{date}</T>}
         </View>
         {log.profiles.length > 1 ? <T v="label" style={{ marginTop: space.sm }} color={p.muted}>{date}</T> : null}
-        <Gap h={space.lg} />
+        <Gap h={space.sm} />
         {live ? <LiveSlab w={live} /> : next ? <>
           <SlabReason text={up.reason} />
           <BigName name={next.name} />
           <SlabContents t={next} />
-          <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ minHeight: 60, marginTop: space.lg }} />
+          <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ marginTop: space.md }} />
           <SlabButton link title={todays.length ? 'Something else' : 'Something else today'} onPress={() => router.navigate('/workout')} />
         </> : <>
           <BigName name="Train" />
-          <Button title="Start a workout" icon="play" onPress={() => router.navigate('/workout')} style={{ minHeight: 60, marginTop: space.lg }} />
+          <Button title="Start a workout" icon="play" onPress={() => router.navigate('/workout')} style={{ marginTop: space.md }} />
         </>}
       </>}>
         {saveError ? <><Gap h={space.md} /><Banner tone="error" text={saveError} action="Back up" onPress={backup.exportPlain} /></> : null}

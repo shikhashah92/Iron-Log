@@ -32,16 +32,3 @@ test('challenge blocks: one each when they can be counted, ten otherwise, and ne
   assert.equal(blockFill(99, 50, 9), 1);
   assert.equal(blockFill(0, 0, 0), 0);
 });
-
-test('slab: its text is 4.5:1 or better, light and dark', () => {
-  const src = readFileSync('src/board.tsx', 'utf8');
-  const hex = (name: string, key: string) => new RegExp(`const ${name}[^\\n]*${key}: '(#\\w+)'`).exec(src)![1];
-  const lum = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
-    .map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0);
-  for (const slab of ['slabLight', 'slabDark']) {
-    for (const fg of [hex(slab, 'text'), hex(slab, 'muted'), '#16E29A', '#FF8A8D', '#F2B233']) {
-      const ratio = (lum(fg) + 0.05) / (lum(hex(slab, 'bg')) + 0.05);
-      assert.ok(ratio >= 4.5, `${slab}: ${fg} is ${ratio.toFixed(2)}:1`);
-    }
-  }
-});

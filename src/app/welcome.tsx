@@ -26,7 +26,7 @@ export default function Welcome() {
   const { start } = useStore();
   const { restore, modal } = useBackup();
   const p = useSlab();
-  const { c } = useTheme();
+  const { c, dark } = useTheme();
   const { canInstall, install } = useInstall();
   const phoneBrowser = (isIOS() || isAndroid()) && !isStandalone();
   const [step, setStep] = useState<Step>(phoneBrowser && !skipped() ? 'install' : 'name');
@@ -52,10 +52,10 @@ export default function Welcome() {
   }
   const inBrowser = () => { try { localStorage.setItem(SKIP_INSTALL, '1'); } catch { /* private mode: just go on */ } setStep('name'); };
 
-  /** The logo on the slab: the reversed mark and the wordmark, whatever the theme. */
+  /** The logo on the slab: the mark and the wordmark. */
   const logo = (
     <View accessible accessibilityRole="header" accessibilityLabel="Uplift" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
-      <Image source={{ uri: 'brand/mark-reversed.svg' }} style={{ width: 36, height: 36 }} />
+      <Image source={{ uri: dark ? 'brand/mark-reversed.svg' : 'brand/mark.svg' }} style={{ width: 36, height: 36 }} />
       <Text style={{ fontFamily: sans, fontWeight: '900', fontSize: 26, letterSpacing: -1, color: p.text }}>up<Text style={{ color: p.mint }}>lift</Text></Text>
     </View>
   );
@@ -72,7 +72,7 @@ export default function Welcome() {
         <SlabScreen label="" top={logo} slab={
           <>
             <T v="label" color={p.mint} style={{ marginTop: space.lg }}>Step 1 · before anything else</T>
-            <View accessibilityRole="header" style={{ marginTop: space.xs }}><T style={figure(44)} color={p.text}>Add Uplift to your Home Screen</T></View>
+            <View accessibilityRole="header" style={{ marginTop: space.xs }}><T style={figure(32)} color={p.text}>Add Uplift to your Home Screen</T></View>
             <T style={{ marginTop: space.md, lineHeight: 24 }} color={p.muted}>
               It then opens full screen like an app, works offline at the gym, and keeps your log safe.
               {isIOS() ? ' On iPhone the Home Screen app has its own storage, so start there: what you set up here in Safari stays in Safari.' : ''}
