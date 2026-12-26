@@ -34,8 +34,8 @@ export function SlabScreen({ label, slab, children, onClose, onBack, top }: {
       {/* Outside the scroll, so text never slides under the clock in the installed app. */}
       <View style={{ height: inset, backgroundColor: p.bg }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 96 + bottom }}>
-        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}>
-          <View style={[inner, { paddingTop: space.xs, paddingBottom: space.lg }]}>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.edge }}>
+          <View style={[inner, { paddingTop: p.by(space.xs, space.sm), paddingBottom: p.by(space.lg, space.xl) }]}>
             {top ?? (
               <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 48 }}>
                 {onBack && <View style={{ marginLeft: -space.md }}><IconButton icon="chevron-back" label="Back" onPress={onBack} color={p.text} /></View>}
@@ -83,10 +83,10 @@ export function Blocks({ done, target, height = 22, onSlab, spent }: { done: num
 export function Figures({ items }: { items: [string, string | number][] }) {
   const p = useSlab();
   return (
-    <View style={{ flexDirection: 'row', marginTop: space.lg }}>
+    <View style={{ flexDirection: 'row', marginTop: p.by(space.lg, space.xl) }}>
       {items.map(([k, v], i) => (
         <View key={k} style={{ flexGrow: 1, flexShrink: 1, minWidth: 0, paddingRight: space.sm, paddingLeft: i ? space.md : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: p.line }}>
-          <T style={figure(24)} color={p.text}>{v}</T>
+          <T style={p.fig(24, 28)} color={p.text}>{v}</T>
           <T v="label" color={p.muted} style={{ marginTop: 2 }}>{k}</T>
         </View>
       ))}
@@ -161,7 +161,7 @@ export function Question({ step, total, title, hint, onBack, right, brand, child
     } slab={
       <>
         {brand}
-        <View accessibilityRole="header" style={{ marginTop: space.lg }}><T style={figure(30)} color={p.text}>{title}</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.lg }}><T style={p.fig(30, 38)} color={p.text}>{title}</T></View>
         <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 22 }} color={p.muted}>{hint}</T>
       </>
     }>{children}</SlabScreen>

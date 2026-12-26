@@ -143,6 +143,12 @@ export default function Settings() {
         <Segmented<Theme> value={s.theme} onChange={(theme) => setSettings({ theme })} options={[
           { id: 'system', label: 'Automatic' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' },
         ]} />
+        <Gap h={space.md} />
+        {name('Top cards')}
+        <Segmented<'calm' | 'bold'> value={s.look ?? 'calm'} onChange={(look) => setSettings({ look: look === 'bold' ? look : undefined })} options={[
+          { id: 'calm', label: 'Calm' }, { id: 'bold', label: 'Bold' },
+        ]} />
+        <T v="small" style={{ marginTop: space.xs }}>The card at the top of each screen: small and light, or big and dark.</T>
         <Gap h={space.sm} />
         <Row left={icon('people-outline')} title="Profiles" subtitle={`Logging as ${v.profile.name} · ${plural(log.profiles.length, 'profile')} on this device`} right={chevron} onPress={() => router.push('/profiles')}
           last={!(!isStandalone() && (canInstall || isIOS() || isAndroid()))} />

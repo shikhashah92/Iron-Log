@@ -7,11 +7,11 @@ import { parseBackup } from '../backup';
 import { backupOnline } from '../backupActions';
 import { backupHistory, cloudAvailable, deleteOnlineBackup, finishSetup, latestBackup, sendCode, signOut, useCloud, verifyCode, type LogRow } from '../cloud';
 import { dayKey, longDate, plural, type Log } from '../model';
-import { useStore, useTheme } from '../store';
+import { useStore } from '../store';
 import { goBack } from '../components';
 import { confirm, notify } from '../io';
 import { pickDialog } from '../dialog';
-import { figure, Head, Outline, SlabScreen, useSlab } from '../board';
+import { Head, Outline, SlabScreen, useSlab } from '../board';
 import { Button, Field, Gap, Row, T } from '../ui';
 import { space } from '../theme';
 
@@ -22,7 +22,7 @@ const WHAT = 'Your profiles, workouts, exercises, templates, weigh-ins, challeng
 
 export default function OnlineBackup() {
   const { log, update, start, replace } = useStore();
-  const p = useSlab(), { c } = useTheme();
+  const p = useSlab();
   const cloud = useCloud();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -112,7 +112,7 @@ export default function OnlineBackup() {
 
   const page = { label: 'Online backup', onBack: goBack };
   // The state as the headline: on or off is the one thing to know here.
-  const big = (text: string, color = p.text) => <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(32)} color={color}>{text}</T></View>;
+  const big = (text: string, color = p.text) => <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={p.fig(32, 72)} color={color}>{text}</T></View>;
   const line = { marginTop: space.sm, lineHeight: 24 } as const;
   if (!cloudAvailable) return <SlabScreen {...page} slab={<T color={p.text}>Online backup isn’t available yet.</T>} />;
   if (cloud === undefined) return <SlabScreen {...page} slab={<T color={p.muted}>Loading…</T>} />;
@@ -128,7 +128,7 @@ export default function OnlineBackup() {
     return (
       <SlabScreen {...page} slab={sent ? (
         <>
-          <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>Check your email</T></View>
+          <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={p.fig(28, 38)} color={p.text}>Check your email</T></View>
           <T style={line} color={p.muted}>We sent a 6-digit code to <T style={{ fontWeight: '700' }} color={p.text}>{email.trim()}</T>. It’s valid for 10 minutes.</T>
         </>
       ) : (
@@ -172,7 +172,7 @@ export default function OnlineBackup() {
         {big('On', p.mint)}
         <T style={{ fontWeight: '700' }} color={p.text}>{cloud.email}</T>
         <T style={{ fontSize: 15, marginTop: 2 }} color={p.muted}>Last backup from this phone: {cloud.lastAt ? when(cloud.lastAt) : 'not yet'}</T>
-        {failed ? <T style={{ fontSize: 15, fontWeight: '600', marginTop: space.sm }} color={c.danger}>Last try didn’t work ({when(failed.at)}): {failed.message}</T> : null}
+        {failed ? <T style={{ fontSize: 15, fontWeight: '600', marginTop: space.sm }} color={p.danger}>Last try didn’t work ({when(failed.at)}): {failed.message}</T> : null}
         <Gap h={space.xl} />
         {log ? <Button title={busy ? 'Backing up…' : 'Back up now'} icon="cloud-upload-outline" onPress={backupNow} disabled={busy} /> : null}
         {log ? <Gap h={space.sm} /> : null}

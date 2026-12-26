@@ -32,7 +32,7 @@ export default function WrappedScreen() {
   const label = `${monthName(month)}, wrapped`;
   if (!r) {
     return (
-      <SlabScreen label={label} onClose={goBack} slab={<T style={{ ...figure(56), marginTop: space.sm }} color={p.text}>0</T>}>
+      <SlabScreen label={label} onClose={goBack} slab={<T style={{ ...p.fig(56, 128), marginTop: space.sm }} color={p.text}>0</T>}>
         <EmptyArt id="balasana">No workouts that month.</EmptyArt>
       </SlabScreen>
     );
@@ -50,9 +50,9 @@ export default function WrappedScreen() {
       <SlabScreen label={label} onClose={goBack} slab={
         <>
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md, marginTop: space.sm }}>
-            <T style={figure(56)} color={p.text}>{r.workouts}</T>
-            <View style={{ paddingBottom: 4, flexShrink: 1 }}>
-              <T style={{ fontSize: 18, fontWeight: '700', letterSpacing: -0.5 }} color={p.text}>{r.workouts === 1 ? 'workout' : 'workouts'}</T>
+            <T style={p.fig(56, 128)} color={p.text}>{r.workouts}</T>
+            <View style={{ paddingBottom: p.by(4, 18), flexShrink: 1 }}>
+              <T style={{ fontSize: p.by(18, 22), fontWeight: '700', letterSpacing: -0.5 }} color={p.text}>{r.workouts === 1 ? 'workout' : 'workouts'}</T>
               <T style={{ fontSize: 16 }} color={p.muted}>on {plural(r.days, 'day')}</T>
             </View>
           </View>

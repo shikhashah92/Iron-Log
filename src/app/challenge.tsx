@@ -5,7 +5,7 @@ import { getEx, num, plural, putProfile, today } from '../model';
 import { challengeId, challengeNum, challengeUnit, readChallenge } from '../fun';
 import { useLog } from '../store';
 import { goBack } from '../components';
-import { EmptyArt, figure, Figures, Outline, SlabScreen, useSlab } from '../board';
+import { EmptyArt, Figures, Outline, SlabScreen, useSlab } from '../board';
 import { Button, Gap, T } from '../ui';
 import { space } from '../theme';
 
@@ -20,7 +20,7 @@ export default function ChallengeInvite() {
   const d = readChallenge(`?c=${code}`);
   if (!d) {
     return (
-      <SlabScreen label="Challenge" onClose={goBack} slab={<View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>That link didn’t open</T></View>}>
+      <SlabScreen label="Challenge" onClose={goBack} slab={<View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={p.fig(28, 34)} color={p.text}>That link didn’t open</T></View>}>
         <EmptyArt id="stretching">This link doesn’t hold a challenge Uplift can read. Ask your friend to send it again.</EmptyArt>
       </SlabScreen>
     );
@@ -41,7 +41,7 @@ export default function ChallengeInvite() {
     <SlabScreen label="A challenge for you" onClose={goBack} slab={
       <>
         {d.from ? <T v="label" color={p.mint} style={{ marginTop: space.md }}>From {d.from}</T> : null}
-        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(28)} color={p.text}>{d.name}</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={p.fig(28, 42)} color={p.text}>{d.name}</T></View>
         <Figures items={[[unit, challengeNum(d, v, d.target)], [d.days === 1 ? 'day to do it' : 'days to do it', d.days]]} />
         <T style={{ marginTop: space.lg, marginBottom: space.xl, lineHeight: 24 }} color={p.muted}>The task: {what}, within {plural(d.days, 'day')} of accepting.</T>
         {already ? <Outline title="See my challenges" onSlab onPress={() => router.replace('/challenges')} /> : <Button title="Accept the challenge" icon="checkmark" onPress={accept} />}

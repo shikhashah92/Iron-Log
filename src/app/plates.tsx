@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BAR, inUnit, num, PLATES, platesFor } from '../model';
-import { useLog, useTheme } from '../store';
+import { useLog } from '../store';
 import { goBack } from '../components';
 import { figure, SlabScreen, useSlab } from '../board';
 import { Field, Gap, Segmented, selectAll, T } from '../ui';
@@ -17,7 +17,7 @@ const BARS = { kg: ['20', '15', '10'], lb: ['45', '35', '15'] } as const;
 /** Which plates to load on each side for a barbell weight (`?kg=`, in kg), in the person's unit and on the bar they pick. */
 export default function Plates() {
   const { kg } = useLocalSearchParams<{ kg?: string }>();
-  const p = useSlab(), { c } = useTheme();
+  const p = useSlab();
   const u = useLog().v.unit;
   const [text, setText] = useState(kg && Number(kg) > 0 ? num(inUnit(Number(kg), u)) : u === 'lb' ? '135' : '60');
   const [bar, setBar] = useState<string>(String(BAR[u]));
@@ -44,9 +44,9 @@ export default function Plates() {
               <View style={{ width: 12, height: 44, backgroundColor: p.muted, borderRadius: 3, marginLeft: 2 }} />
               <View style={{ flex: 1, minWidth: 24, height: 14, backgroundColor: p.muted }} />
             </View>
-            <T style={figure(side.length > 4 ? 24 : 28)} color={p.text}>{side.length ? side.map((x) => num(x)).join(' + ') : 'Just the bar'}</T>
+            <T style={side.length > 4 ? p.fig(24, 28) : p.fig(28, 40)} color={p.text}>{side.length ? side.map((x) => num(x)).join(' + ') : 'Just the bar'}</T>
             {side.length ? <T style={{ marginTop: space.xs, fontSize: 15 }} color={p.muted}>{u} on each side, heaviest first, on a {b} {u} bar.</T> : null}
-            {left > 0 ? <T style={{ marginTop: space.sm, fontSize: 15, fontWeight: '600' }} color={c.warnText}>{num(left)} {u} can’t be made with standard plates (the smallest is {smallest} {u} a side). The nearest is {num(total - left)} {u}.</T> : null}
+            {left > 0 ? <T style={{ marginTop: space.sm, fontSize: 15, fontWeight: '600' }} color={p.warn}>{num(left)} {u} can’t be made with standard plates (the smallest is {smallest} {u} a side). The nearest is {num(total - left)} {u}.</T> : null}
           </>
         )}
       </View>

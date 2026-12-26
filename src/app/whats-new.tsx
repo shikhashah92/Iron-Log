@@ -40,7 +40,7 @@ export default function WhatsNew() {
     <SlabScreen label="What’s new" onClose={goBack} slab={
       <>
         <T v="label" color={p.mint} style={{ marginTop: space.md }}>Latest · {dateWithYear(latest.date)}</T>
-        <View accessibilityRole="header" style={{ marginTop: space.xs }}><T style={figure(28)} color={p.text}>{latest.title}</T></View>
+        <View accessibilityRole="header" style={{ marginTop: space.xs }}><T style={p.fig(28, 42)} color={p.text}>{latest.title}</T></View>
         <T style={{ marginTop: space.sm, fontSize: 16 }} color={p.muted}>Everything that’s changed in Uplift, newest first.</T>
       </>
     }>

@@ -8,12 +8,20 @@ import { MAX_WIDTH, T } from './ui';
 import { radius, space } from './theme';
 
 /**
- * The card at the top of a screen: the page's own card colours, so the figure leads and not the block behind it. `mint`
- * and `gain` are the readable mint, only for a gain or what's due now.
+ * The card at the top of a screen, in the look picked in Settings. Calm: the page's own card colours, so the figure leads
+ * and not the block behind it. Bold: graphite in both themes, with figures up to twice the size. `mint` and `gain` are
+ * only for a gain or what's due now. `by` picks a value for the look; `fig` a figure's size and weight.
  */
 export function useSlab() {
-  const { c } = useTheme();
-  return { bg: c.card, line: c.border, text: c.text, onText: c.card, muted: c.muted, soft: c.chip, mint: c.accent, gain: c.good };
+  const { c, dark, bold } = useTheme();
+  const by = <X,>(calm: X, loud: X): X => (bold ? loud : calm);
+  return {
+    ...(bold
+      ? { bg: c.slab, edge: c.slab, line: c.slabSoft, text: c.onSlab, muted: c.slabMuted, soft: c.slabSoft, mint: c.brand, gain: c.brand, danger: '#FF8A8D', warn: '#F2B233' }
+      : { bg: c.card, edge: c.border, line: c.border, text: c.text, muted: c.muted, soft: c.chip, mint: c.accent, gain: c.good, danger: c.danger, warn: c.warnText }),
+    onText: by(c.card, c.slab), mark: dark || bold ? 'brand/mark-reversed.svg' : 'brand/mark.svg',
+    bold, by, fig: (calm: number, loud: number): TextStyle => (bold ? { ...fig(loud), fontWeight: '900', letterSpacing: -0.045 * loud } : fig(calm)),
+  };
 }
 
 /** A figure in a heavy weight, as tall as its line. */
@@ -26,7 +34,7 @@ export function BigFig({ v, unit, size, color, quiet }: { v: string; unit?: stri
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
       <T style={fig(size)} color={color}>{v}</T>
-      {unit ? <T style={{ fontSize: Math.max(16, Math.round(size * 0.4)), fontWeight: '800' }} color={quiet}>{unit}</T> : null}
+      {unit ? <T style={{ fontSize: Math.max(16, Math.round(size * (size > 60 ? 0.28 : 0.4))), fontWeight: '800' }} color={quiet}>{unit}</T> : null}
     </View>
   );
 }
@@ -40,7 +48,7 @@ export function SlabScreen({ slab, children, edges = [] }: { slab: ReactNode; ch
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: c.bg }}>
       <SafeAreaView edges={['top']} style={{ backgroundColor: p.bg }} />
       <ScrollView contentContainerStyle={{ paddingBottom: 180 }} keyboardShouldPersistTaps="handled">
-        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.line }}><View style={[column, { paddingTop: space.xs, paddingBottom: space.lg }]}>{slab}</View></View>
+        <View style={{ backgroundColor: p.bg, borderBottomWidth: 1, borderBottomColor: p.edge }}><View style={[column, { paddingTop: p.by(space.xs, space.sm), paddingBottom: p.by(space.lg, space.xl) }]}>{slab}</View></View>
         <View style={column}>{children}</View>
       </ScrollView>
     </SafeAreaView>

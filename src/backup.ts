@@ -151,6 +151,7 @@ export function parseBackup(text: string): { log: Log; images: Images } {
     schemaVersion: SCHEMA_VERSION, profiles, exercises, favorites, templates, workouts, weighIns,
     settings: {
       theme: ['system', 'light', 'dark'].includes(s.theme) ? s.theme : 'system',
+      ...(s.look === 'bold' ? { look: 'bold' as const } : {}),
       restSecs: Number.isInteger(s.restSecs) && s.restSecs >= 0 && s.restSecs <= 600 ? s.restSecs : 90,
       currentProfileId: pids.has(s.currentProfileId) ? s.currentProfileId : profiles[0].id,
       ...(isTime(s.lastBackupAt) ? { lastBackupAt: s.lastBackupAt } : {}),
