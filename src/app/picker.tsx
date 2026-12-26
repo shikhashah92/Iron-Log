@@ -83,7 +83,7 @@ export default function Picker() {
                 <ExRow key={e.id} ex={e} star={false} last={i === sec.list.length - 1} onPress={() => tap(e.id)}
                   actions={<IconButton icon="information-circle-outline" label={`${e.name}: form and history`} size={22} color={c.muted} onPress={() => openExercise(e.id)} />}
                   right={inIt ? <Tag label="Added" tone="good" />
-                    : swapping !== null || onlyActivities || alt !== undefined ? <T style={{ ...caps, fontSize: 13 }} color={c.accent}>{onlyActivities ? 'Start' : 'Use'}</T>
+                    : swapping !== null || onlyActivities || alt !== undefined ? <T style={{ ...caps, fontSize: 13 }}>{onlyActivities ? 'Start' : 'Use'}</T>
                     : <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={on ? c.text : c.muted} />} />
               );
             })}

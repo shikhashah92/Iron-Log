@@ -10,13 +10,12 @@ import { ask } from '../../io';
 import { useWorkoutFlow } from '../../workout';
 import { Button, Field, Gap, Header, Screen, Segmented, T } from '../../ui';
 import { radius, space } from '../../theme';
-import { BigName, Head, lastOf, LiveSlab, SlabButton, SlabCard, SlabContents, TemplateRow, useSlab } from '../../scoreboard';
+import { BigName, Head, lastOf, LiveSlab, SlabButton, SlabCard, SlabContents, SlabReason, TemplateRow } from '../../scoreboard';
 
 /** Train: the workout to do next (or the one in progress) first, then your templates, the plans folded, and the rest. */
 export default function StartWorkout() {
   const { v, update } = useLog();
   const { c } = useTheme();
-  const p = useSlab();
   const flow = useWorkoutFlow();
   const iso = today();
   const up = upNext(v, iso);
@@ -57,7 +56,7 @@ export default function StartWorkout() {
       {tab === 'library' ? <Library /> : <>
         <SlabCard>
           {v.active ? <LiveSlab w={v.active} max={64} pad={space.lg} /> : next ? <>
-            <T v="label" numberOfLines={2} color={p.mint}>{up.reason}</T>
+            <SlabReason text={up.reason} />
             <BigName name={next.name} max={56} pad={space.lg} />
             <SlabContents t={next} />
             <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ minHeight: 60, marginTop: space.lg }} />
@@ -67,10 +66,10 @@ export default function StartWorkout() {
         <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
           {quick.map(([icon, title, sub, go]) => (
             <Pressable key={title} accessibilityRole="button" accessibilityLabel={`${title}: ${sub}`} onPress={go}
-              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 76, justifyContent: 'center', gap: 2, padding: space.md, borderRadius: radius.md, backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 })}>
+              style={({ pressed }) => ({ flex: 1, minWidth: 0, minHeight: 76, justifyContent: 'center', gap: 2, paddingHorizontal: 10, paddingVertical: space.md, borderRadius: radius.md, backgroundColor: c.chip, opacity: pressed ? 0.7 : 1 })}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Ionicons name={icon} size={18} color={c.text} />
-                <T numberOfLines={1} style={{ flexShrink: 1, fontWeight: '800', letterSpacing: -0.3 }}>{title}</T>
+                <T numberOfLines={1} style={{ flexShrink: 1, fontSize: 16, fontWeight: '800', letterSpacing: -0.4 }}>{title}</T>
               </View>
               <T v="small" numberOfLines={2} style={{ fontSize: 13, lineHeight: 16 }}>{sub}</T>
             </Pressable>

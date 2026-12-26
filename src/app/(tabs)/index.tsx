@@ -16,7 +16,7 @@ import { Banner, Button, Gap, IconButton, T } from '../../ui';
 import { caps, radius, space } from '../../theme';
 import { useNewRelease } from '../../pwa';
 import { LATEST, RELEASES } from '../../whatsNew';
-import { BigName, figure, Head, LiftRow, LiveSlab, Notice, SlabBrand, SlabButton, SlabContents, SlabScreen, useSlab } from '../../scoreboard';
+import { BigName, figure, Head, LiftRow, LiveSlab, Notice, SlabBrand, SlabButton, SlabContents, SlabReason, SlabScreen, useSlab } from '../../scoreboard';
 
 const small = { minHeight: 44, paddingHorizontal: space.md };
 
@@ -58,7 +58,7 @@ export default function Home() {
         {log.profiles.length > 1 ? <T v="label" style={{ marginTop: space.sm }} color={p.muted}>{date}</T> : null}
         <Gap h={space.lg} />
         {live ? <LiveSlab w={live} /> : next ? <>
-          <T v="label" numberOfLines={2} color={p.mint}>{up.reason}</T>
+          <SlabReason text={up.reason} />
           <BigName name={next.name} />
           <SlabContents t={next} />
           <Button title={`Start ${next.name}`} icon="play" onPress={() => flow.start(next.id)} style={{ minHeight: 60, marginTop: space.lg }} />
@@ -171,6 +171,7 @@ function Week() {
     const pick = await menu('Workouts a week', GOAL_CHOICES.map((n) => ({ label: `${n}${n === goal ? ' (now)' : ''}` })));
     if (pick !== null) update((l) => putProfile(l, v.profile.id, { weeklyGoal: GOAL_CHOICES[pick] }));
   }
+  const started = now.workouts > 0;
   const kg = (n: number) => fmtVolume(n, v.unit);
   const stats: [string, string, number, string][] = [
     ['Workouts', String(now.workouts), now.workouts - before.workouts, String(Math.abs(now.workouts - before.workouts))],
@@ -207,17 +208,17 @@ function Week() {
       {v.entries.length ? (
         <View style={{ flexDirection: 'row', marginTop: space.lg, borderTopWidth: 2, borderTopColor: c.text, paddingTop: space.md }}>
           {stats.map(([k, val, diff, by], i) => (
-            <View key={k} accessible accessibilityLabel={`${k} this week: ${val}. ${diff ? `${by} ${diff > 0 ? 'more' : 'fewer'} than` : 'The same as'} by this day last week`}
+            <View key={k} accessible accessibilityLabel={`${k} this week: ${val}.${started ? ` ${diff ? `${by} ${diff > 0 ? 'more' : 'less'} than` : 'The same as'} by this day last week` : ''}`}
               style={{ flex: i === 2 ? 1.3 : 1, minWidth: 0, paddingLeft: i ? space.md : 0, borderLeftWidth: i ? 1 : 0, borderLeftColor: c.border }}>
-              <T numberOfLines={1} style={figure(30)}>{val}</T>
+              <T numberOfLines={1} style={{ ...figure(30), lineHeight: 36 }}>{val}</T>
               <T v="label" style={{ marginTop: 4 }}>{k}</T>
-              <T v="small" numberOfLines={2} style={{ fontSize: 13, marginTop: 2 }}>
-                <T v="small" style={{ fontSize: 13, fontWeight: '800' }} color={diff > 0 ? c.good : c.muted}>{diff ? `${diff > 0 ? '▲' : '▼'} ${by}` : 'Same'}</T>{diff ? ' vs' : ' as'} last wk
-              </T>
+              {/* Nothing to compare until the week has begun: a Monday morning isn't a loss. */}
+              {started && <T v="small" numberOfLines={1} style={{ fontWeight: '800', marginTop: 2 }} color={diff > 0 ? c.good : c.muted}>{diff ? `${diff > 0 ? '▲' : '▼'} ${by}` : 'Same'}</T>}
             </View>
           ))}
         </View>
       ) : null}
+      {started ? <T v="small" style={{ marginTop: space.sm, fontSize: 13 }}>Compared with last week {iso === mon ? 'on Monday' : iso === days[6].d ? 'as a whole' : `up to ${days.find((d) => d.d === iso)!.name}`}.</T> : null}
     </>
   );
 }
@@ -237,7 +238,7 @@ function Recap() {
       title={`${plural(r.last.workouts, 'workout')}${r.last.minutes ? ` · ${fmtDur(r.last.minutes * 60)}` : ''}${r.last.volume ? ` · ${fmtVolume(r.last.volume, v.unit)}` : ''}`}
       text={!r.last.workouts ? 'A week off. This one’s a fresh start.' : diff > 0 ? `${plural(diff, 'more workout')} than the week before. Nice.` : diff < 0 ? `${plural(-diff, 'fewer workout')} than the week before.` : 'Same as the week before: steady.'}>
       {r.light ? <>
-        <T v="small"><T v="small" style={{ fontWeight: '800' }}>{r.light.group} {r.light.group === 'Core' ? 'was' : 'were'} light:</T> {plural(r.light.sets, 'set')}, when you usually do about {r.light.usual}.</T>
+        <T v="small"><T v="small" style={{ fontWeight: '800' }}>{r.light.group} {r.light.group.endsWith('s') ? 'were' : 'was'} light:</T> {plural(r.light.sets, 'set')}, when you usually do about {r.light.usual}.</T>
         {tpl && <Button title={`Try the ${tpl.name} template`} icon="arrow-forward" kind="secondary" onPress={() => router.push({ pathname: '/template', params: { id: tpl.id } })} style={small} />}
       </> : null}
     </Notice>
@@ -341,7 +342,7 @@ function ChallengeCard() {
                   : <View style={{ width: `${Math.min(1, p.done / p.target) * 100}%`, backgroundColor: c.brand }} />}
               </View>
             </View>
-            <T v="small" numberOfLines={2}><T v="small" style={{ fontWeight: '800' }} color={c.text}>{p.def.name}</T> · {challengeUnit(p.def, v)} · {plural(p.daysLeft + 1, 'day')} left</T>
+            <T v="small" numberOfLines={2}><T v="small" style={{ fontWeight: '800' }} color={c.text}>{p.def.name}</T>{p.def.name.toLowerCase().includes(challengeUnit(p.def, v)) ? '' : ` · ${challengeUnit(p.def, v)}`} · {plural(p.daysLeft + 1, 'day')} left</T>
           </View>
         );
       })}

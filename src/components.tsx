@@ -104,29 +104,36 @@ export function Star({ id }: { id: string }) {
   const on = isFav(v, id);
   return (
     <Pressable accessibilityRole="button" aria-pressed={on} accessibilityLabel={on ? 'Remove from favorites' : 'Add to favorites'}
-      hitSlop={6} onPress={() => update((l) => toggleFav(l, id))} style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+      hitSlop={6} onPress={() => update((l) => toggleFav(l, id))} style={{ minWidth: 36, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={on ? 'star' : 'star-outline'} size={22} color={on ? c.accent : c.muted} />
     </Pressable>
   );
 }
 
-/** One exercise in a list: name, tags, the last time it was done, and a tiny trend line. */
+/** One exercise in a list: its drawing, name and group, the last time it was done, and a tiny trend line. */
 /** `right` sits inside the tap area; the star and `actions` are buttons of their own, so they sit beside it (no nested buttons). */
 export function ExRow({ ex, right, actions, onPress, star = true, last }: {
   ex: Exercise; right?: ReactNode; actions?: ReactNode; onPress?: () => void; star?: boolean; last?: boolean;
 }) {
-  const { v, photo } = useLog();
+  const { v, photo, update } = useLog();
   const { c } = useTheme();
+  const fav = isFav(v, ex.id);
   const prev = lastEntry(v, ex.id);
   const best = prev ? fmtSet(prev.sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a)), ex, v.unit) : null;
   return (
     <View style={[st.rowWrap, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
-    {star && <Star id={ex.id} />}
+    {/* Like Star, but a full 44 wide, in the ink colour: a favourite is a choice, not something to do. */}
+    {star && (
+      <Pressable accessibilityRole="button" aria-pressed={fav} accessibilityLabel={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={() => update((l) => toggleFav(l, ex.id))}
+        style={{ width: 44, minHeight: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={fav ? 'star' : 'star-outline'} size={20} color={fav ? c.text : c.muted} />
+      </Pressable>
+    )}
     <Pressable accessibilityRole="button" accessibilityLabel={ex.name} onPress={onPress ?? (() => openExercise(ex.id))}
       style={({ pressed }) => [st.row, { flex: 1 }, pressed && { opacity: 0.6 }]}>
       {photo(ex.id) ? <Thumb uri={photo(ex.id)} size={56} /> : (
-        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
-          {hasArt(ex.id) ? <Illustration id={ex.id} size={50} /> : null /* the same tile with no drawing, so names line up */}
+        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: hasArt(ex.id) ? c.chip : undefined, alignItems: 'center', justifyContent: 'center' }}>
+          {hasArt(ex.id) ? <Illustration id={ex.id} size={50} /> : null /* no drawing: just the space, so names line up */}
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0, gap: 2 }}>

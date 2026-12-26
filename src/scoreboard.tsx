@@ -68,9 +68,17 @@ export function SlabBrand() {
 /** A workout's name as a headline: as big as its longest word allows, smaller when it's a long one. */
 export function BigName({ name, max = 84, pad = 0 }: { name: string; max?: number; pad?: number }) {
   const w = useColumn(pad), p = useSlab();
-  const longest = Math.max(1, ...name.split(/\s+/).map((x) => x.length));
-  const size = Math.max(28, Math.min(max, w / (longest * 0.74), name.length > 24 ? 34 : name.length > 11 ? 52 : max));
+  const words = name.split(/\s+/), longest = Math.max(1, ...words.map((x) => x.length));
+  // Several words: one line if that leaves it big enough, else it wraps.
+  const fit = words.length > 1 ? Math.max(name.length > 24 ? 34 : 48, w / (name.length * 0.7)) : max;
+  const size = Math.max(28, Math.min(max, fit, w / (longest * 0.74)));
   return <T numberOfLines={3} style={{ ...figure(Math.floor(size)), textTransform: 'uppercase', marginTop: 6 }} color={p.text}>{name}</T>;
+}
+
+/** Why this workout is next. Small capitals only while it's short: a sentence reads better as one. */
+export function SlabReason({ text }: { text: string }) {
+  const p = useSlab();
+  return text.length > 30 ? <T v="small" style={{ fontWeight: '700' }} color={p.mint}>{text}</T> : <T v="label" color={p.mint}>{text}</T>;
 }
 
 /** A button on the slab that isn't the main one: quiet graphite, or just words (`link`). */
@@ -78,7 +86,7 @@ export function SlabButton({ title, onPress, icon, link }: { title: string; onPr
   const p = useSlab();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={({ pressed }) => ({ minHeight: link ? 44 : 56, borderRadius: radius.md, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, backgroundColor: link ? 'transparent' : p.soft, opacity: pressed ? 0.7 : 1 })}>
+      style={({ pressed }) => ({ minHeight: link ? 44 : 56, marginTop: link ? 4 : 0, marginBottom: link ? -space.sm : 0, borderRadius: radius.md, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, backgroundColor: link ? 'transparent' : p.soft, opacity: pressed ? 0.7 : 1 })}>
       {icon && <Ionicons name={icon} size={18} color={p.text} />}
       <T center style={{ ...caps, fontSize: link ? 13 : 15, letterSpacing: 0.6 }} color={link ? p.muted : p.text}>{title}</T>
     </Pressable>
@@ -209,12 +217,12 @@ export function TemplateRow({ t, onStart, index, tag, last }: { t: Template; onS
   );
 }
 
-/** The top of a modal screen: a title that can take two lines, and its buttons. */
+/** The top of a modal screen: a title that can wrap, smaller when it's long, and its buttons. */
 export function TopBar({ title, children }: { title: string; children: ReactNode }) {
-  const size = title.length > 18 ? 24 : font.h1;
+  const size = title.length > 32 ? 19 : title.length > 18 ? 24 : font.h1;
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 64, paddingTop: space.md, paddingBottom: space.sm }}>
-      <T v="h1" numberOfLines={2} style={{ flex: 1, minWidth: 0, fontSize: size, lineHeight: size * 1.1, letterSpacing: -0.035 * size }}>{title}</T>
+      <T v="h1" numberOfLines={3} style={{ flex: 1, minWidth: 0, fontSize: size, lineHeight: size * 1.1, letterSpacing: -0.035 * size }}>{title}</T>
       {children}
     </View>
   );
@@ -246,13 +254,13 @@ function liftOf(v: LogView, id: string) {
   return { ex, pts, value: now ? num(unit === 'km' ? Math.round(now * 10) / 10 : Math.round(now)) : '–', unit: byWeight ? `1RM ${unit}` : unit, last: last && top ? `${fmtSet(top, ex, v.unit).replace('×', ' × ')} · ${shortDate(last.date)}` : 'Not done yet' };
 }
 
-/** An exercise's picture in a soft tile: your photo, else its drawing, else an empty tile so names still line up. */
+/** An exercise's picture in a soft tile: your photo, else its drawing, else just the space, so names still line up. */
 export function ExPic({ id, size }: { id: string; size: number }) {
   const { photo } = useLog();
   const { c } = useTheme();
   if (photo(id)) return <Thumb uri={photo(id)} size={size} />;
   return (
-    <View style={{ width: size, height: size, borderRadius: 10, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
+    <View style={{ width: size, height: size, borderRadius: 10, backgroundColor: hasArt(id) ? c.chip : undefined, alignItems: 'center', justifyContent: 'center' }}>
       {hasArt(id) ? <Illustration id={id} size={size - 6} /> : null}
     </View>
   );

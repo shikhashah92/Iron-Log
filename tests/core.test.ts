@@ -1091,7 +1091,7 @@ test('Home: "this week" starts on Monday, like the weekly goal, and is set again
   const v = viewOf(l), w = weekVsLast(v, '2026-09-30');
   assert.equal(w.now.workouts, 2, 'Sunday belongs to last week, though it is within the last 7 days');
   assert.equal(w.now.workouts, weekProgress(v, '2026-09-30', 3).done, 'the figures and the goal count the same workouts');
-  assert.deepEqual([w.now.sets, w.now.volume], [2, 1200], 'warm-ups are not counted as sets');
+  assert.deepEqual([w.now.sets, w.now.volume], [2, 1600], 'warm-ups count in the volume, as everywhere, but not as sets');
   assert.equal(w.before.workouts, 0, 'last week up to its Wednesday: Thursday and Sunday are still to come');
   assert.equal(weekVsLast(v, '2026-10-04').before.workouts, 2);
 });
