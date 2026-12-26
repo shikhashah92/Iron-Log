@@ -119,7 +119,7 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
   const at = currentSet(w);
   const e = at ? w.exercises[at.i] : undefined, set = at && e ? e.sets[at.j] : undefined, ex = e ? getEx(v, e.exerciseId) : undefined;
   const u = v.unit;
-  const what = at && e && set && ex ? `Set ${setLabels(e.sets)[at.j]} of ${e.sets.filter((x) => x.kind !== 'W').length} · ${ex.name}` : '';
+  const what = at && e && set && ex ? `${set.kind === 'W' ? 'Warm-up' : set.kind === 'D' ? 'Drop set' : `Set ${setLabels(e.sets)[at.j]} of ${e.sets.filter((x) => !x.kind).length}`} · ${ex.name}` : '';
   const big = (title: string, onPress: () => void, icon: keyof typeof Ionicons.glyphMap) => (
     <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
       style={({ pressed }) => ({ height: 60, borderRadius: 14, backgroundColor: c.brand, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, transform: [{ scale: pressed ? 0.98 : 1 }] })}>

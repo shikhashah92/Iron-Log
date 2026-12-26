@@ -190,8 +190,10 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, ${allDone ? 'done' : 'to come'}. Open`} onPress={() => setOpened([...opened, i])}
               style={[st.line, { borderBottomColor: c.border }]}>
               {allDone ? <View style={{ width: 36, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={24} color={c.accent} /></View> : <ExArt id={e.exerciseId} size={36} />}
-              <T numberOfLines={1} style={{ flex: 1, fontWeight: '700' }}>{ex.name}</T>
-              <T v="mono" numberOfLines={1} style={{ fontSize: 13, flexShrink: 1, maxWidth: '42%' }}>{same ? `${work.length} × ${fmtSet(work[0], ex, v.unit)}` : work.map((x) => fmtSet(x, ex, v.unit)).join('  ')}</T>
+              <View style={{ flex: 1 }}>
+                <T numberOfLines={1} style={{ fontWeight: '700' }}>{ex.name}</T>
+                <T v="mono" numberOfLines={1} style={{ fontSize: 13 }}>{same ? `${work.length} × ${fmtSet(work[0], ex, v.unit)}` : work.map((x) => fmtSet(x, ex, v.unit)).join('  ')}</T>
+              </View>
               <Ionicons name="chevron-down" size={18} color={c.muted} />
             </Pressable>
           );
@@ -208,7 +210,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <ExArt id={e.exerciseId} size={36} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)} style={{ flex: 1 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                 <T v="title" numberOfLines={2}>{ex.name}</T>
               </Pressable>
               <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name} options`} onPress={actions} hitSlop={6} style={st.more}>
@@ -223,8 +225,8 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
               </Pressable>
             )}
             {e.note ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`Note: ${e.note}. Edit`} onPress={note} style={{ flexDirection: 'row', gap: 6, marginTop: space.xs }}>
-                <Ionicons name="document-text-outline" size={15} color={c.accent} style={{ marginTop: 2 }} />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Note: ${e.note}. Edit`} onPress={note} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+                <Ionicons name="document-text-outline" size={15} color={c.accent} />
                 <T v="small" style={{ flex: 1, color: c.text }}>{e.note}</T>
               </Pressable>
             ) : earlierNote ? (
@@ -240,7 +242,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
               const used = sg.kind === 'hold' || usesSuggestion(workout, i, sg);
               return (
                 <Pressable accessibilityRole="button" accessibilityLabel={used ? sg.text : `${sg.text} Use it`} disabled={used} onPress={() => edit((w) => applySuggestion(w, i, sg))}
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 6 }}>
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.sm, backgroundColor: c.accentSoft, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: 6, minHeight: 44 }}>
                   <Ionicons name={sg.kind === 'up' || sg.kind === 'reps' ? 'trending-up' : sg.kind === 'back' ? 'refresh' : 'pause-outline'} size={16} color={c.accent} />
                   <T v="small" style={{ flex: 1, color: c.text }}>{sg.text}</T>
                   {!used ? <T v="small" style={{ fontWeight: '800' }} color={c.accent}>Use</T> : sg.kind !== 'hold' ? <Ionicons name="checkmark" size={16} color={c.accent} /> : null}
@@ -412,11 +414,11 @@ function SetTable({ workout, i, prev, live, at, onSwiped }: {
   return (
     <View style={{ marginTop: space.sm }}>
       <View style={st.row}>
-        <T v="label" style={{ ...st.head, width: 30, minHeight: 0, textAlign: 'center' }}>Set</T>
+        <T v="label" style={{ ...st.head, width: 44, minHeight: 0, textAlign: 'center' }}>Set</T>
         {prev.length > 0 && <T v="label" style={{ ...st.head, ...st.prevCol }}>Previous</T>}
         {cols.map((h) => h === unit && ex.weightType === 'barbell' ? (
           // Barbell: the weight header opens the plate calculator at the working weight.
-          <Pressable key={h} accessibilityRole="button" accessibilityLabel="Plate calculator" hitSlop={6} style={[st.cell, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 }]}
+          <Pressable key={h} accessibilityRole="button" accessibilityLabel="Plate calculator" hitSlop={6} style={[st.cell, { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, minHeight: 44 }]}
             onPress={() => { const top = Math.max(0, ...e.sets.filter((x) => x.kind !== 'W').map((x) => x.w)); router.push({ pathname: '/plates', params: top ? { kg: String(top) } : {} }); }}>
             <T v="label" style={st.head}>{h}</T>
             <Ionicons name="barbell-outline" size={16} color={c.accent} />
@@ -501,7 +503,7 @@ function SetInput({ value, hint, decimal, label, onCommit, fmt = num, unit }: {
 const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: 3, paddingHorizontal: 2 },
   head: { fontSize: 11, letterSpacing: 0.3 },
-  setCol: { width: 30, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  setCol: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   prevCol: { flex: 1.3, minWidth: 0 },
   cell: { flex: 1, minWidth: 0 }, // minWidth: web inputs otherwise refuse to shrink below ~20 characters
   input: { minHeight: 44, borderWidth: 1.5, borderRadius: radius.sm, textAlign: 'center', fontFamily: sans, fontSize: 20, fontWeight: '800' },
@@ -509,7 +511,7 @@ const st = StyleSheet.create({
   undo: { position: 'sticky', bottom: space.sm, zIndex: 2, flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.md, paddingLeft: space.lg, paddingRight: space.xs, paddingVertical: space.xs,
     borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' } as object,
   more: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  line: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
+  line: { minHeight: 60, flexDirection: 'row', alignItems: 'center', gap: space.sm, borderBottomWidth: StyleSheet.hairlineWidth },
   // A tick lands with a small stamp. Keyframes are a react-native-web style that React Native's types don't know.
   stamp: { animationKeyframes: [{ from: { transform: 'scale(1.3)' }, to: { transform: 'scale(1)' } }], animationDuration: '140ms', animationTimingFunction: 'ease-out' } as object,
 });
