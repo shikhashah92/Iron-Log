@@ -11,6 +11,7 @@ export interface Tile extends Milestone { figure: string; unit: string; date?: s
 export function figureOf(m: Milestone, unit: View['unit']): { figure: string; unit: string } {
   if (m.track === 'yoga') return { figure: String(m.at / 60), unit: m.at === 60 ? 'hour' : 'hours' };
   const [figure, ...rest] = progressLabel({ ...m, progress: 0 }, unit).split(' of ')[1].split(' ');
+  if (rest[0] === 't') return { figure, unit: figure === '1' ? 'tonne' : 'tonnes' };
   return { figure, unit: figure === '1' ? rest.join(' ').replace(/s$/, '') : rest.join(' ') };
 }
 
@@ -23,7 +24,7 @@ export function wall(v: View, goal = 0) {
     const tiles = MILESTONES.filter((m) => m.track === track).map((m): Tile => {
       const f = figureOf(m, v.unit), got = earned.find((e) => e.id === m.id);
       if (got) return { ...got, ...f, done: 1, label: '' };
-      return { ...m, ...f, title: track === 'tonnes' ? `${f.figure} ${v.unit === 'lb' ? f.unit : m.at === 1 ? 'tonne' : 'tonnes'} lifted` : m.title,
+      return { ...m, ...f, title: track === 'tonnes' && v.unit === 'lb' ? `${f.figure} ${f.unit} lifted` : m.title,
         done: Math.min(1, total / m.at), label: progressLabel({ ...m, progress: total }, v.unit) };
     });
     return { track, label, tiles, got: tiles.filter((t) => t.date).length };

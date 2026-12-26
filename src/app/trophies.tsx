@@ -55,7 +55,7 @@ export function Wall({ tiles, latest }: { tiles: Tile[]; latest?: string }) {
         const about = t.date ? `Earned ${longDate(t.date)}` : `Not yet: ${t.label}`;
         return (
           <Pressable key={t.id} accessibilityRole="button" accessibilityLabel={`${t.title}. ${t.detail} ${about}`} onPress={() => notify(t.title, `${t.detail}\n\n${about}`)}
-            style={({ pressed }) => ({ width: '31.4%', flexGrow: 0, minHeight: 128, borderRadius: radius.md, padding: space.sm + 2, justifyContent: 'space-between', opacity: pressed ? 0.7 : 1,
+            style={({ pressed }) => ({ width: `calc((100% - ${2 * space.sm}px) / 3)` as `${number}%`, minHeight: 128, borderRadius: radius.md, padding: space.sm + 2, justifyContent: 'space-between', opacity: pressed ? 0.7 : 1,
               backgroundColor: bg, borderWidth: 1.5, borderColor: t.date ? bg : c.border })}>
             <Ionicons name={t.icon as keyof typeof Ionicons.glyphMap} size={20} color={fg} />
             <View>

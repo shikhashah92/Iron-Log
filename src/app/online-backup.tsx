@@ -78,6 +78,7 @@ export default function OnlineBackup() {
   const verify = () => run(async () => {
     try { await verifyCode(email.trim().toLowerCase(), code.trim()); }
     catch (e) { throw new Error(/expired|invalid/i.test((e as Error).message) ? 'That code is wrong or has expired. Check it, or send a new one.' : (e as Error).message); }
+    setSent(false); setCode(''); // the code is used up: after signing out, this page starts again from the email
     // Until the restore-or-keep choice is done, no automatic backup runs. If it fails, sign out rather than leave it half set up.
     let done: boolean;
     try { done = await afterSignIn(); } catch (e) { await signOut(); throw e; }
@@ -149,7 +150,7 @@ export default function OnlineBackup() {
           <>
             <Gap h={space.xl} />
             <Field label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code"
-              autoFocus maxLength={6} placeholder="123456" style={{ fontSize: 34, fontWeight: '900', letterSpacing: 8, minHeight: 68 }} onSubmitEditing={() => code.length === 6 && verify()} />
+              autoFocus maxLength={6} placeholder="123456" style={{ fontSize: 34, fontWeight: code ? '900' : '400', letterSpacing: 8, minHeight: 68 }} onSubmitEditing={() => code.length === 6 && verify()} />
             <Gap h={space.md} />
             <Button title={busy ? 'Checking…' : 'Sign in'} icon="checkmark" onPress={verify} disabled={busy || code.length !== 6} />
             <Gap h={space.sm} />

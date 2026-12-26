@@ -15,7 +15,7 @@ test('trophy wall: figures, units and progress, in kg and lb', () => {
   assert.equal(kg.total, MILESTONES.filter((m) => m.track !== 'goals').length);
   assert.equal(wall(viewOf(l), 3).total, MILESTONES.length, 'a weekly goal adds its trophies');
   assert.deepEqual([tile(kg, 'workouts-1').figure, tile(kg, 'workouts-1').unit, tile(kg, 'workouts-1').date], ['1', 'workout', '2026-09-01']);
-  assert.deepEqual([tile(kg, 'tonnes-5').figure, tile(kg, 'tonnes-5').unit, tile(kg, 'tonnes-5').done], ['5', 't', 0.5]);
+  assert.deepEqual([tile(kg, 'tonnes-5').figure, tile(kg, 'tonnes-5').unit, tile(kg, 'tonnes-5').done], ['5', 'tonnes', 0.5]);
   assert.deepEqual([tile(kg, 'yoga-600').figure, tile(kg, 'yoga-600').unit], ['10', 'hours']);
   // Every locked one says how far along it is, not just the next: 1 of 500 workouts.
   assert.equal(tile(kg, 'workouts-500').done, 1 / 500);

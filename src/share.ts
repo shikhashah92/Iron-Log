@@ -84,7 +84,7 @@ function figures(ctx: CanvasRenderingContext2D, y: number, items: [string, strin
 /** Where to get it: the one mint button. */
 function footer(ctx: CanvasRenderingContext2D) {
   ctx.fillStyle = MINT; roundRect(ctx, PAD, H - 220, W - PAD * 2, 130, 36); ctx.fill();
-  ctx.textAlign = 'center'; caps(ctx, 'Track yours free · getuplift.pro', W / 2, H - 140, INK, 38); ctx.textAlign = 'left';
+  ctx.textAlign = 'center'; caps(ctx, 'Track yours free · getuplift.pro', W / 2, H - 142, INK, 34); ctx.textAlign = 'left';
 }
 const png = (canvas: HTMLCanvasElement) => new Promise<Blob>((ok, fail) => canvas.toBlob((b) => (b ? ok(b) : fail(new Error('Could not make the picture'))), 'image/png'));
 
@@ -136,8 +136,8 @@ export async function drawWorkout(v: View, w: Workout): Promise<Blob> {
   // What was done: each exercise with its best set, as flat rows under a rule.
   caps(ctx, 'Workout', PAD, y + 10, TEXT); y += 34;
   rule(ctx, y, TEXT, 4);
-  const room = Math.floor((H - 290 - y) / 92);
-  const list = w.exercises.slice(0, Math.max(1, w.exercises.length > room ? room - 1 : room));
+  const room = Math.floor((H - 250 - y) / 92), roomAndMore = Math.floor((H - 250 - 74 - y) / 92); // the last leaves space for "+ 5 more"
+  const list = w.exercises.slice(0, Math.max(1, w.exercises.length > room ? roomAndMore : room));
   list.forEach((e, i) => {
     const ex = getEx(v, e.exerciseId);
     const best = isTimed(ex) ? e.sets[0] : bestSet(e.sets.filter((s) => s.kind !== 'W').length ? e.sets.filter((s) => s.kind !== 'W') : e.sets);
