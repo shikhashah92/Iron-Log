@@ -97,13 +97,13 @@ export function Figures({ items }: { items: [string, string | number][] }) {
 }
 
 /** The second choice: an outline, so the mint button stays the only one. */
-export function Outline({ title, icon, onPress, onSlab, label, style }: { title: string; icon?: IconName; onPress: () => void; onSlab?: boolean; label?: string; style?: ViewStyle }) {
+export function Outline({ title, icon, onPress, onSlab, label, style, disabled }: { title: string; icon?: IconName; onPress: () => void; onSlab?: boolean; disabled?: boolean; label?: string; style?: ViewStyle }) {
   const { c } = useTheme();
   const p = useSlab();
   const fg = onSlab ? p.text : c.text;
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 48, borderRadius: radius.md, borderWidth: 2, borderColor: fg, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, opacity: pressed ? 0.6 : 1 }, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? title} onPress={onPress} disabled={disabled}
+      style={({ pressed }) => [{ minHeight: 48, borderRadius: radius.md, borderWidth: 2, borderColor: fg, paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, opacity: disabled ? 0.45 : pressed ? 0.6 : 1 }, style]}>
       {icon && <Ionicons name={icon} size={18} color={fg} />}
       <T center style={{ ...caps, fontSize: 13, letterSpacing: 0.6 }} color={fg}>{title}</T>
     </Pressable>

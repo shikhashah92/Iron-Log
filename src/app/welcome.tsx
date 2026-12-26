@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Image, Pressable, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, Image, Text, View } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore, useTheme } from '../store';
 import { router } from 'expo-router';
@@ -9,9 +8,9 @@ import { cloudAvailable } from '../cloud';
 import { GOALS, newLog, putProfile, withUnits, type Goal } from '../model';
 import { startTour } from '../tour';
 import { isAndroid, isIOS, isStandalone, useInstall } from '../pwa';
-import { InstallSteps } from '../components';
-import { BrandMark, Button, Choice, Field, Gap, IconButton, MAX_WIDTH, Screen, Segmented, T } from '../ui';
-import { font, radius, space } from '../theme';
+import { Answer, figure, Head, InstallSteps, Outline, Question, Quiet, SlabScreen, useSlab } from '../board';
+import { Button, Field, Gap, Segmented, T } from '../ui';
+import { sans, space } from '../theme';
 
 type Step = 'install' | 'name' | 'goal';
 const QUESTIONS: Step[] = ['name', 'goal'];
@@ -26,6 +25,7 @@ const skipped = () => { try { return localStorage.getItem(SKIP_INSTALL) === '1';
 export default function Welcome() {
   const { start } = useStore();
   const { restore, modal } = useBackup();
+  const p = useSlab();
   const { c } = useTheme();
   const { canInstall, install } = useInstall();
   const phoneBrowser = (isIOS() || isAndroid()) && !isStandalone();
@@ -34,13 +34,14 @@ export default function Welcome() {
   const [weightUnit, setWeightUnit] = useState<'kg' | 'lb'>('kg');
   const [busy, setBusy] = useState(false);
 
-  // Each step slides in from the right and fades up (a quick, springy settle).
+  // Under the question, each step slides in from the right and fades up (a quick, springy settle).
   const [enter] = useState(() => new Animated.Value(0));
   useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return enter.setValue(1);
     enter.setValue(0);
     Animated.spring(enter, { toValue: 1, useNativeDriver: false, damping: 18, stiffness: 160, mass: 0.8 }).start();
   }, [step, enter]);
-  const anim = { flex: 1, opacity: enter, transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] };
+  const anim = { opacity: enter, transform: [{ translateX: enter.interpolate({ inputRange: [0, 1], outputRange: [28, 0] }) }] };
 
   async function finish(goal?: Goal) {
     if (busy) return;
@@ -51,42 +52,43 @@ export default function Welcome() {
   }
   const inBrowser = () => { try { localStorage.setItem(SKIP_INSTALL, '1'); } catch { /* private mode: just go on */ } setStep('name'); };
 
+  /** The logo on the slab: the reversed mark and the wordmark, whatever the theme. */
+  const logo = (
+    <View accessible accessibilityRole="header" accessibilityLabel="Uplift" style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
+      <Image source={{ uri: 'brand/mark-reversed.svg' }} style={{ width: 36, height: 36 }} />
+      <Text style={{ fontFamily: sans, fontWeight: '900', fontSize: 26, letterSpacing: -1, color: p.text }}>up<Text style={{ color: p.mint }}>lift</Text></Text>
+    </View>
+  );
+  const kept = (text: string) => (
+    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', marginTop: space.xl }}>
+      <Ionicons name="lock-closed" size={20} color={c.text} />
+      <T style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{text}</T>
+    </View>
+  );
+
   if (step === 'install') {
-    // Mint, full screen: the one thing to do first. Graphite on mint, never white (brand rule).
     return (
-      <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: c.brand }}>
-        <Animated.ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }} style={{ opacity: enter }}>
-          <Gap h={space.xl} />
-          <Image source={{ uri: 'brand/mark-black.svg' }} style={{ width: 72, height: 72 }} accessibilityIgnoresInvertColors />
-          <Gap h={space.lg} />
-          <T style={{ color: '#1D2125', fontSize: 14, fontWeight: '700' }}>Step 1 · before anything else</T>
-          <T v="h1" color="#1D2125" style={{ fontSize: 36, lineHeight: 40, marginTop: space.xs }}>Add Uplift to your Home Screen</T>
-          <Gap h={space.md} />
-          <T style={{ color: '#1D2125', fontSize: 18, lineHeight: 26 }}>
-            It then opens full screen like an app, works offline at the gym, and keeps your log safe.
-            {isIOS() ? ' On iPhone the Home Screen app has its own storage, so start there: what you set up here in Safari stays in Safari.' : ''}
-          </T>
-          <Gap />
-          {canInstall && (
-            <>
-              <Button title="Install Uplift" icon="download-outline" kind="ink" onPress={install} />
-              <T center style={{ color: '#1D2125', fontSize: 14, marginVertical: space.sm }}>or add it by hand:</T>
-            </>
-          )}
+      <>
+        <SlabScreen label="" top={logo} slab={
+          <>
+            <T v="label" color={p.mint} style={{ marginTop: space.lg }}>Step 1 · before anything else</T>
+            <View accessibilityRole="header" style={{ marginTop: space.xs }}><T style={figure(44)} color={p.text}>Add Uplift to your Home Screen</T></View>
+            <T style={{ marginTop: space.md, lineHeight: 24 }} color={p.muted}>
+              It then opens full screen like an app, works offline at the gym, and keeps your log safe.
+              {isIOS() ? ' On iPhone the Home Screen app has its own storage, so start there: what you set up here in Safari stays in Safari.' : ''}
+            </T>
+            {canInstall && <Button title="Install Uplift" icon="download-outline" onPress={install} style={{ marginTop: space.xl }} />}
+          </>
+        }>
+          <Head title={canInstall ? 'Or add it by hand' : 'How to'} />
           <InstallSteps />
+          {kept('No account, no sign-up. Everything you log stays on your phone.')}
           <Gap h={space.lg} />
-          <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center', backgroundColor: 'rgba(29,33,37,0.08)', borderRadius: radius.md, padding: space.md }}>
-            <Ionicons name="lock-closed" size={18} color="#1D2125" />
-            <T style={{ flex: 1, color: '#1D2125', fontSize: 14 }}>No account, no sign-up. Everything you log stays on your phone.</T>
-          </View>
-          <Gap h={space.lg} />
-          <Pressable accessibilityRole="button" onPress={inBrowser} style={{ alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: space.md }}>
-            <T style={{ color: '#1D2125', fontWeight: '600', textDecorationLine: 'underline' }}>Continue in the browser instead</T>
-          </Pressable>
-          <T center style={{ color: '#1D2125', fontSize: 12, opacity: 0.75 }}>You can add it to your Home Screen later from Settings.</T>
-        </Animated.ScrollView>
+          <Quiet title="Continue in the browser instead" onPress={inBrowser} />
+          <T v="small" center>You can add it to your Home Screen later from Settings.</T>
+        </SlabScreen>
         {modal}
-      </SafeAreaView>
+      </>
     );
   }
 
@@ -99,55 +101,38 @@ export default function Welcome() {
   }[step];
 
   return (
-    <Screen edges={['top', 'bottom']}>
-      {/* Progress: three segments that fill as you go. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingTop: space.lg, minHeight: 56 }}>
-        {i > 0 || phoneBrowser ? <IconButton icon="chevron-back" label="Back" onPress={back} /> : <View style={{ width: 24 }} />}
-        <View style={{ flex: 1, flexDirection: 'row', gap: 6 }} accessibilityRole="progressbar" accessibilityValue={{ min: 1, max: QUESTIONS.length, now: i + 1 }}>
-          {QUESTIONS.map((q, k) => <View key={q} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: k <= i ? c.brand : c.chip }} />)}
-        </View>
-        <T v="small" style={{ width: 40, textAlign: 'right' }}>{i + 1} / {QUESTIONS.length}</T>
-      </View>
-      <Animated.View style={anim}>
-        <Gap h={space.xl} />
-        {step === 'name' && <><BrandMark size={30} /><Gap h={space.xl} /></>}
-        <T v="h1" style={{ fontSize: font.h1 + 6, lineHeight: font.h1 + 12 }}>{Q}</T>
-        <T v="small" style={{ marginTop: space.sm, fontSize: 16 }}>{hint}</T>
-        <Gap h={space.xl} />
+    <>
+      <Question step={i + 1} total={QUESTIONS.length} title={Q} hint={hint} onBack={i > 0 || phoneBrowser ? back : undefined} brand={step === 'name' ? <View style={{ marginTop: space.sm }}>{logo}</View> : undefined}>
+        <Animated.View style={anim}>
+          {step === 'name' && (
+            <>
+              <Gap h={space.xl} />
+              <Field placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus accessibilityLabel="Your name"
+                onSubmitEditing={() => name.trim() && setStep('goal')} style={{ fontSize: 24, fontWeight: '800', minHeight: 64 }} returnKeyType="next" />
+              <Gap h={space.md} />
+              <Button title="Next" icon="arrow-forward" onPress={() => setStep('goal')} disabled={!name.trim()} style={{ minHeight: 60 }} />
+              {kept('Only on this phone. No account needed: nothing is uploaded unless you turn on Online backup later.')}
+              <Head title="Used Uplift before?" rule={false} />
+              <Outline title="Restore from a backup" onPress={restore} />
+              {cloudAvailable ? <Outline title="Restore from online backup" onPress={() => router.push('/online-backup')} style={{ marginTop: space.sm }} /> : null}
+            </>
+          )}
 
-        {step === 'name' && (
-          <>
-            <Field placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus accessibilityLabel="Your name"
-              onSubmitEditing={() => name.trim() && setStep('goal')} style={{ fontSize: 22, minHeight: 60 }} returnKeyType="next" />
-            <Gap />
-            <Button title="Next" icon="arrow-forward" onPress={() => setStep('goal')} disabled={!name.trim()} />
-            <Gap h={space.xl} />
-            <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start', backgroundColor: c.accentSoft, borderRadius: radius.md, padding: space.md }}>
-              <Ionicons name="lock-closed-outline" size={20} color={c.accent} style={{ marginTop: 1 }} />
-              <T v="small" style={{ flex: 1, color: c.text }}>Only on this phone. No account needed: nothing is uploaded unless you turn on Online backup later.</T>
-            </View>
-            <Gap h={space.lg} />
-            <Button title="Restore from a backup" kind="ghost" onPress={restore} style={{ alignSelf: 'center' }} />
-            {cloudAvailable ? <Button title="Restore from online backup" kind="ghost" onPress={() => router.push('/online-backup')} style={{ alignSelf: 'center' }} /> : null}
-          </>
-        )}
-
-        {step === 'goal' && (
-          <>
-            {/* Units first: tapping a goal is the last step. */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.lg }}>
-              <T v="small">Weights in</T>
-              <View style={{ flex: 1 }}><Segmented value={weightUnit} onChange={setWeightUnit} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>
-            </View>
-            <View style={{ gap: space.sm }}>
-              {GOALS.map((g) => <Choice key={g.id} icon={g.icon as keyof typeof Ionicons.glyphMap} label={g.label} disabled={busy} onPress={() => finish(g.id)} />)}
-            </View>
-            <Gap h={space.lg} />
-            <Button title="Skip" kind="secondary" onPress={() => finish()} disabled={busy} />
-          </>
-        )}
-      </Animated.View>
+          {step === 'goal' && (
+            <>
+              {/* Units first: tapping a goal is the last step. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, marginVertical: space.lg }}>
+                <T v="label">Weights in</T>
+                <View style={{ flex: 1 }}><Segmented value={weightUnit} onChange={setWeightUnit} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>
+              </View>
+              {GOALS.map((g) => <Answer key={g.id} icon={g.icon as keyof typeof Ionicons.glyphMap} label={g.label} disabled={busy} onPress={() => finish(g.id)} />)}
+              <Gap h={space.lg} />
+              <Quiet title="Skip" onPress={() => finish()} disabled={busy} />
+            </>
+          )}
+        </Animated.View>
+      </Question>
       {modal}
-    </Screen>
+    </>
   );
 }

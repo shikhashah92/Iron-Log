@@ -1,14 +1,15 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { googleTrainingURL, trainingFile, trainingICS, trainingStart } from '../body';
-import { dayKey, plural, putProfile } from '../model';
+import { dayKey, putProfile } from '../model';
 import { useLog, useTheme } from '../store';
 import { notify, saveFile } from '../io';
 import { BASE, isAndroid, isIOS } from '../pwa';
 import { goBack } from '../components';
+import { figure, Head } from '../board';
 import { TimeField } from '../DateField';
 import { Button, Gap, Header, IconButton, Screen, T } from '../ui';
-import { radius, sans, space } from '../theme';
+import { space } from '../theme';
 
 const NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 /** Sensible days for a weekly goal, spread out with rest between. */
@@ -44,23 +45,23 @@ export default function Training() {
     <Screen edges={['top', 'bottom']}>
       <Header title="Training reminders" right={<IconButton icon="close" label="Close" onPress={goBack} />} />
       <T v="small">Your training days go into your own calendar as one repeating event, so your phone reminds you. Tapping it opens Uplift.</T>
-      <Gap />
-      <T v="label">Days</T>
-      <Gap h={space.sm} />
+      <Head title="Days" rule={false} />
       <View style={{ flexDirection: 'row', gap: 6 }}>
         {NAMES.map((n, d) => {
           const on = days.includes(d);
           return (
             <Pressable key={n} accessibilityRole="checkbox" aria-checked={on} accessibilityLabel={n} onPress={() => toggle(d)}
-              style={{ flex: 1, minHeight: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.brand : c.chip }}>
-              <T style={{ fontFamily: sans, fontWeight: on ? '800' : '500', fontSize: 14 }} color={on ? c.onAccent : c.text}>{n}</T>
+              style={{ flex: 1, minHeight: 64, borderRadius: 10, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? c.fill : 'transparent', borderWidth: 1.5, borderColor: on ? c.fill : c.fieldBorder }}>
+              <T style={{ fontWeight: on ? '800' : '600', fontSize: 14, letterSpacing: -0.2 }} color={on ? c.onFill : c.text}>{n}</T>
             </Pressable>
           );
         })}
       </View>
-      <T v="small" style={{ marginTop: space.xs }}>{days.length ? `${plural(days.length, 'day')} a week${p.weeklyGoal && days.length !== p.weeklyGoal ? ` (your goal is ${p.weeklyGoal})` : ''}` : 'No days picked'}</T>
-      <Gap />
-      <T v="label">Time</T>
+      <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.sm, marginTop: space.md }}>
+        <T style={figure(44)}>{days.length}</T>
+        <T>{days.length === 1 ? 'day' : 'days'} a week{p.weeklyGoal && days.length !== p.weeklyGoal ? <T color={c.muted}> · your goal is {p.weeklyGoal}</T> : null}</T>
+      </View>
+      <Head title="Time" rule={false} />
       <TimeField value={time} onChange={setTime} label="Reminder time" />
       <Gap />
       <Button title="Add to my calendar" icon="calendar-outline" onPress={add} />

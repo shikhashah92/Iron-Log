@@ -7,11 +7,12 @@ import { parseBackup } from '../backup';
 import { backupOnline } from '../backupActions';
 import { backupHistory, cloudAvailable, deleteOnlineBackup, finishSetup, latestBackup, sendCode, signOut, useCloud, verifyCode, type LogRow } from '../cloud';
 import { dayKey, longDate, plural, type Log } from '../model';
-import { useStore, useTheme } from '../store';
+import { useStore } from '../store';
 import { goBack } from '../components';
 import { confirm, notify } from '../io';
 import { pickDialog } from '../dialog';
-import { Button, Card, Field, Gap, Header, IconButton, Row, Screen, T } from '../ui';
+import { figure, Head, Outline, SlabScreen, useSlab } from '../board';
+import { Button, Field, Gap, Row, T } from '../ui';
 import { space } from '../theme';
 
 const when = (at: number) => `${longDate(dayKey(new Date(at)))}, ${new Date(at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`;
@@ -21,7 +22,7 @@ const WHAT = 'Your profiles, workouts, exercises, templates, weigh-ins, challeng
 
 export default function OnlineBackup() {
   const { log, update, start, replace } = useStore();
-  const { c } = useTheme();
+  const p = useSlab();
   const cloud = useCloud();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -108,24 +109,37 @@ export default function OnlineBackup() {
     notify('Deleted', 'Your online backup and its history are gone from our server.');
   }, 'Couldn’t delete');
 
-  const header = <Header title="Online backup" left={<IconButton icon="chevron-back" label="Back" onPress={goBack} />} />;
-  if (!cloudAvailable) return <Screen>{header}<T>Online backup isn’t available yet.</T></Screen>;
-  if (cloud === undefined) return <Screen>{header}<T v="small">Loading…</T></Screen>;
+  const page = { label: 'Online backup', onBack: goBack };
+  // The state as the headline: on or off is the one thing to know here.
+  const big = (text: string, color = p.text) => <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(72)} color={color}>{text}</T></View>;
+  const line = { marginTop: space.sm, lineHeight: 24 } as const;
+  if (!cloudAvailable) return <SlabScreen {...page} slab={<T color={p.text}>Online backup isn’t available yet.</T>} />;
+  if (cloud === undefined) return <SlabScreen {...page} slab={<T color={p.muted}>Loading…</T>} />;
+  const what = (
+    <>
+      <Head title="What’s backed up" />
+      <T style={{ marginTop: space.md, lineHeight: 24 }}>{WHAT}</T>
+      <T style={{ marginTop: space.sm, lineHeight: 24 }}>It’s tied to your email and backed up once a day when you open Uplift. Only you can get to it from the app. You can delete it any time.</T>
+    </>
+  );
 
   if (!cloud) {
     return (
-      <Screen>
-        {header}
-        <T>Keep a copy of your data online, so a lost or reset phone doesn’t lose it. It’s optional: without it, everything stays on this phone.</T>
-        <Gap h={space.md} />
-        <Card style={{ gap: space.sm }}>
-          <T style={{ fontWeight: '600' }}>What’s backed up</T>
-          <T v="small">{WHAT}</T>
-          <T v="small">It’s tied to your email and backed up once a day when you open Uplift. Only you can get to it from the app. You can delete it any time.</T>
-        </Card>
-        <Gap />
+      <SlabScreen {...page} slab={sent ? (
+        <>
+          <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(38)} color={p.text}>Check your email</T></View>
+          <T style={line} color={p.muted}>We sent a 6-digit code to <T style={{ fontWeight: '700' }} color={p.text}>{email.trim()}</T>. It’s valid for 10 minutes.</T>
+        </>
+      ) : (
+        <>
+          {big('Off')}
+          <T style={line} color={p.muted}>Keep a copy of your data online, so a lost or reset phone doesn’t lose it. It’s optional: without it, everything stays on this phone.</T>
+        </>
+      )}>
         {!sent ? (
           <>
+            {what}
+            <Gap h={space.xl} />
             <Field label="Email" value={email} onChangeText={setEmail} inputMode="email" autoComplete="email" autoCapitalize="none" autoCorrect={false}
               placeholder="you@example.com" onSubmitEditing={() => isEmail(email.trim()) && send()} returnKeyType="send" />
             <Gap h={space.md} />
@@ -133,49 +147,47 @@ export default function OnlineBackup() {
           </>
         ) : (
           <>
-            <T>We sent a 6-digit code to <T style={{ fontWeight: '600' }}>{email.trim()}</T>. It’s valid for 10 minutes.</T>
-            <Gap h={space.md} />
+            <Gap h={space.xl} />
             <Field label="Code" value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" autoComplete="one-time-code"
-              autoFocus maxLength={6} placeholder="123456" style={{ fontSize: 24, letterSpacing: 6 }} onSubmitEditing={() => code.length === 6 && verify()} />
+              autoFocus maxLength={6} placeholder="123456" style={{ fontSize: 34, fontWeight: '900', letterSpacing: 8, minHeight: 68 }} onSubmitEditing={() => code.length === 6 && verify()} />
             <Gap h={space.md} />
             <Button title={busy ? 'Checking…' : 'Sign in'} icon="checkmark" onPress={verify} disabled={busy || code.length !== 6} />
             <Gap h={space.sm} />
-            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space.md }}>
-              <Button title="Send a new code" kind="ghost" onPress={send} disabled={busy} />
-              <Button title="Change email" kind="ghost" onPress={() => setSent(false)} disabled={busy} />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs }}>
+              <Button title="Send a new code" kind="ghost" onPress={send} disabled={busy} style={{ paddingHorizontal: space.md }} />
+              <Button title="Change email" kind="ghost" onPress={() => setSent(false)} disabled={busy} style={{ paddingHorizontal: space.md }} />
             </View>
+            {what}
           </>
         )}
-      </Screen>
+      </SlabScreen>
     );
   }
 
   const failed = cloud.lastError && (!cloud.lastAt || cloud.lastError.at > cloud.lastAt) ? cloud.lastError : null;
   return (
-    <Screen>
-      {header}
-      <Card style={{ gap: space.xs }}>
-        <T style={{ fontWeight: '600' }}>On · {cloud.email}</T>
-        <T v="small">Last backup from this phone: {cloud.lastAt ? when(cloud.lastAt) : 'not yet'}</T>
-        {failed ? <T v="small" color={c.danger}>Last try didn’t work ({when(failed.at)}): {failed.message}</T> : null}
-        <T v="small">{WHAT}</T>
-      </Card>
-      <Gap h={space.md} />
-      {log ? <Button title={busy ? 'Backing up…' : 'Back up now'} icon="cloud-upload-outline" onPress={backupNow} disabled={busy} /> : null}
-      <Gap h={space.sm} />
-      <Button title="Restore latest backup" kind="secondary" icon="cloud-download-outline" onPress={restoreLatest} disabled={busy} />
-      <T v="label" style={{ marginTop: space.lg, marginBottom: space.sm }}>Backup history</T>
-      <Card pad={false} style={{ paddingHorizontal: space.lg }}>
-        {history === null ? <View style={{ paddingVertical: space.lg }}><T v="small">Loading…</T></View>
-          : history.length === 0 ? <View style={{ paddingVertical: space.lg }}><T v="small">No backups yet.</T></View>
-          : history.map((h, i) => <Row key={h.at} title={when(h.at)} subtitle={`${Math.max(1, Math.round(h.size / 1024))} KB`} last={i === history.length - 1} />)}
-      </Card>
+    <SlabScreen {...page} slab={
+      <>
+        {big('On', p.mint)}
+        <T style={{ fontWeight: '700' }} color={p.text}>{cloud.email}</T>
+        <T style={{ fontSize: 15, marginTop: 2 }} color={p.muted}>Last backup from this phone: {cloud.lastAt ? when(cloud.lastAt) : 'not yet'}</T>
+        {failed ? <T style={{ fontSize: 15, fontWeight: '600', marginTop: space.sm }} color="#FF8A8D">Last try didn’t work ({when(failed.at)}): {failed.message}</T> : null}
+        <Gap h={space.xl} />
+        {log ? <Button title={busy ? 'Backing up…' : 'Back up now'} icon="cloud-upload-outline" onPress={backupNow} disabled={busy} /> : null}
+        {log ? <Gap h={space.sm} /> : null}
+        <Outline title="Restore latest backup" icon="cloud-download-outline" onPress={restoreLatest} disabled={busy} onSlab />
+      </>
+    }>
+      <Head title="What’s backed up" />
+      <T style={{ marginTop: space.md, lineHeight: 24 }}>{WHAT}</T>
+      <Head title="Backup history" />
+      {history === null ? <T v="small" style={{ paddingVertical: space.lg }}>Loading…</T>
+        : history.length === 0 ? <T v="small" style={{ paddingVertical: space.lg }}>No backups yet.</T>
+        : history.map((h, i) => <Row key={h.at} title={when(h.at)} right={<T v="small">{Math.max(1, Math.round(h.size / 1024))} KB</T>} last={i === history.length - 1} />)}
       <T v="small" style={{ marginTop: space.sm }}>Only the latest backup is kept online. Restoring brings that one back.</T>
-      <Gap />
-      <Card pad={false} style={{ paddingHorizontal: space.lg }}>
-        <Row title="Sign out" subtitle="Stop backing up from this phone. Your online backup stays." onPress={out} />
-        <Row title="Delete online backup" subtitle="Remove it and its history from our server" onPress={del} last />
-      </Card>
-    </Screen>
+      <Head title="Stop using it" />
+      <Row title="Sign out" subtitle="Stop backing up from this phone. Your online backup stays." onPress={out} />
+      <Row title="Delete online backup" subtitle="Remove it and its history from our server" onPress={del} last />
+    </SlabScreen>
   );
 }
