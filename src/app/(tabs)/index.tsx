@@ -32,6 +32,7 @@ export default function Home() {
   const iso = today();
   const todays = v.workouts.filter((w) => w.date === iso && !w.active).reverse();
   const live = v.active;
+  const date = new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const flow = useWorkoutFlow();
   const up = upNext(v, iso);
   const next = v.templates.find((t) => t.id === up.templateId);
@@ -52,9 +53,10 @@ export default function Home() {
             style={({ pressed }) => ({ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44, paddingHorizontal: space.md, borderRadius: radius.md, backgroundColor: p.soft, opacity: pressed ? 0.7 : 1 })}>
             <Ionicons name="person-circle-outline" size={20} color={p.text} />
             <T style={{ flexShrink: 1, fontWeight: '700', fontSize: 15 }} numberOfLines={1} color={p.text}>{v.profile.name}</T>
-          </Pressable> : null}
+          </Pressable> : <T v="label" color={p.muted}>{date}</T>}
         </View>
-        <T v="label" style={{ marginTop: space.lg, marginBottom: space.xs }} color={p.muted}>{new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' })}</T>
+        {log.profiles.length > 1 ? <T v="label" style={{ marginTop: space.sm }} color={p.muted}>{date}</T> : null}
+        <Gap h={space.lg} />
         {live ? <LiveSlab w={live} /> : next ? <>
           <T v="label" numberOfLines={2} color={p.mint}>{up.reason}</T>
           <BigName name={next.name} />
@@ -307,7 +309,8 @@ function PastYou() {
       <View accessible accessibilityLabel={`${p.label}, your best ${name} was ${wt(p.was, v.unit)} ${v.unit}. Now it’s ${wt(p.now, v.unit)} ${v.unit}.`} style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: space.md, rowGap: space.xs }}>
         <T style={{ ...figure(40), fontWeight: '500' }} color={c.muted}>{wt(p.was, v.unit)}</T>
         <Ionicons name="arrow-forward" size={24} color={c.muted} style={{ marginBottom: 6 }} />
-        <T style={figure(40)}>{wt(p.now, v.unit)}<T v="small" style={{ fontWeight: '800' }}> {v.unit}</T></T>
+        <T style={figure(40)}>{wt(p.now, v.unit)}</T>
+        <T v="small" style={{ fontWeight: '800', marginLeft: -6, marginBottom: 6 }}>{v.unit}</T>
         <View style={{ backgroundColor: c.brand, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 3, marginBottom: 6 }}>
           <T style={{ fontSize: 14, fontWeight: '900' }} color={c.onAccent}>+{Math.round((p.gain / p.was) * 100)}%</T>
         </View>

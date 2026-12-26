@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 import { Text, useWindowDimensions, View } from 'react-native';
-import { router, Tabs } from 'expo-router';
+import { router, Tabs, usePathname } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStore, useTheme } from '../../store';
 import { WorkoutBar } from '../../components';
-import { MAX_WIDTH } from '../../ui';
+import { MAX_WIDTH, T } from '../../ui';
 import { TourOverlay } from '../../tour';
-import { stopRest, useNow } from '../../timer';
+import { stopRest, useNow, useRest } from '../../timer';
 import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
 import { useForgottenWorkout } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
@@ -70,14 +70,21 @@ export default function TabsLayout() {
           ...(t.name === 'me' && due ? { tabBarBadge: '', tabBarBadgeStyle: { backgroundColor: '#F2B233', minWidth: 10, height: 10, borderRadius: 5, top: 4 } } : {}),
           tabBarIcon: ({ color, focused, size }) => (t.name === 'workout' && liveW ? <LiveClock w={liveW} /> : <Ionicons name={focused ? t.on : t.icon} size={size} color={color} />),
           // A workout going: Train is that workout. Its clock is the icon, its name the label, and a tap opens it.
-          ...(t.name === 'workout' && liveW ? { title: liveW.name, tabBarActiveTintColor: p.mint, tabBarInactiveTintColor: p.mint } : {}),
+          // The label colours itself: a tint set here would colour every tab while Train is open.
+          ...(t.name === 'workout' && liveW ? { title: liveW.name, tabBarLabel: () => <T v="label" numberOfLines={1} style={{ fontSize: 11, lineHeight: 18, letterSpacing: narrow ? 0.4 : 0.9 }} color={p.mint}>{liveW.name}</T> } : {}),
         }} listeners={t.name === 'workout' && liveW ? { tabPress: (e) => { e.preventDefault(); router.push('/active'); } } : undefined} />
       ))}
     </Tabs>
-    <WorkoutBar bottom={78 + bottom} />
+    <NextBar bottom={78 + bottom} />
     <TourOverlay inset={bottom} />
     </View>
   );
+}
+
+/** What's next in the workout. Home's slab already says it, so there it shows only for the rest countdown. */
+function NextBar({ bottom }: { bottom: number }) {
+  const home = usePathname() === '/', resting = useRest() !== null;
+  return home && !resting ? null : <WorkoutBar bottom={bottom} />;
 }
 
 /** The running clock on the Train tab while a workout is in progress. */

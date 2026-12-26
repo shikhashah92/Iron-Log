@@ -6,8 +6,9 @@ import { ACTIVITY_GROUPS, addExercises, allExercises, getEx, isFav, isTimed, mat
 import { useLog, useTheme } from '../store';
 import { ExRow, goBack, GroupChips, inGroup, openExercise, Tag } from '../components';
 import { GROUPS } from '../exercises';
-import { Button, Card, Field, Header, IconButton, Screen, T } from '../ui';
-import { space } from '../theme';
+import { Button, Field, IconButton, Screen, T } from '../ui';
+import { caps, space } from '../theme';
+import { Dock, Head, TopBar } from '../scoreboard';
 
 /**
  * Pick exercises for a workout (`?workout=<id>`, the live one or one you're editing) or a template (`?template=<id>`).
@@ -68,34 +69,30 @@ export default function Picker() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen edges={['top', 'bottom']}>
-        <Header title={title} right={<IconButton icon="close" label="Close" onPress={goBack} />} />
+      <Screen>
+        <TopBar title={title}><IconButton icon="close" label="Close" onPress={goBack} /></TopBar>
         <Field placeholder={`Search ${allExercises(v).length} exercises…`} value={q} onChangeText={setQ} autoFocus autoCorrect={false} accessibilityLabel="Search exercises" inputMode="search" />
-        {!onlyActivities && <GroupChips group={group} onChange={setGroup} />}
-        {!items.length ? <Card><T v="small">No exercises match.</T></Card> : sections.map((sec) => (
-        <View key={sec.title} style={{ marginBottom: space.md }}>
-        {sec.title ? <T v="label" style={{ marginBottom: space.xs, marginLeft: 2 }}>{sec.title}</T> : null}
-        <Card pad={false} style={{ paddingHorizontal: space.md }}>
-          {sec.list.map((e, i) => {
-            const on = picked.includes(e.id);
-            const inIt = already.includes(e.id);
-            return (
-              <ExRow key={e.id} ex={e} star={false} last={i === sec.list.length - 1} onPress={() => tap(e.id)}
-                actions={<IconButton icon="information-circle-outline" label={`${e.name}: form and history`} size={22} color={c.muted} onPress={() => openExercise(e.id)} />}
-                right={inIt ? <Tag label="Added" tone="good" />
-                  : swapping !== null || onlyActivities ? <T style={{ fontWeight: '600' }} color={c.accent}>{onlyActivities ? 'Start' : 'Use'}</T>
-                  : <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={26} color={on ? c.accent : c.muted} />} />
-            );
-          })}
-        </Card>
-        </View>
+        {onlyActivities ? <View style={{ height: space.sm }} /> : <GroupChips group={group} onChange={setGroup} />}
+        {!items.length ? <T v="small" style={{ paddingVertical: space.md }}>No exercises match.</T> : sections.map((sec) => (
+          <View key={sec.title} style={{ marginBottom: space.md }}>
+            {sec.title ? <Head title={sec.title} right={String(sec.list.length)} top={0} /> : null}
+            {sec.list.map((e, i) => {
+              const on = picked.includes(e.id);
+              const inIt = already.includes(e.id);
+              return (
+                <ExRow key={e.id} ex={e} star={false} last={i === sec.list.length - 1} onPress={() => tap(e.id)}
+                  actions={<IconButton icon="information-circle-outline" label={`${e.name}: form and history`} size={22} color={c.muted} onPress={() => openExercise(e.id)} />}
+                  right={inIt ? <Tag label="Added" tone="good" />
+                    : swapping !== null || onlyActivities || alt !== undefined ? <T style={{ ...caps, fontSize: 13 }} color={c.accent}>{onlyActivities ? 'Start' : 'Use'}</T>
+                    : <Ionicons name={on ? 'checkmark-circle' : 'ellipse-outline'} size={28} color={on ? c.text : c.muted} />} />
+              );
+            })}
+          </View>
         ))}
-        <Button title="New custom exercise" icon="add" kind="ghost" onPress={() => router.push('/edit-exercise')} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />
+        <Button title="New custom exercise" icon="add" kind="secondary" onPress={() => router.push('/edit-exercise')} />
       </Screen>
       {swapping === null && !onlyActivities && picked.length > 0 && (
-        <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: 24, alignItems: 'center' }}>
-          <Button title={`Add ${picked.length === 1 ? '1 exercise' : `${picked.length} exercises`}`} icon="add" onPress={() => add(picked)} style={{ width: '100%', maxWidth: 520 }} />
-        </View>
+        <Dock><Button title={`Add ${picked.length === 1 ? '1 exercise' : `${picked.length} exercises`}`} icon="add" onPress={() => add(picked)} style={{ minHeight: 60 }} /></Dock>
       )}
     </View>
   );
