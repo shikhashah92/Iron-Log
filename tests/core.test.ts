@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   ACTIVITY_GROUPS, addDays, fmtDur, addExercises, addProfile, ageOn, addSetTo, clock, pace, parseClock, setTime, topLoad, delProfile, delSetFrom, differsFromTemplate, estOneRM, finishWorkout, fmtSet, getEx, moveExercise,
   delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, putSetBack, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
-  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekStats, workoutStats, onlineBackupDue, backupFailing, newsDue, nextBackupError, seeNews, type Log, type Workout,
+  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, following, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekVsLast, workoutStats, onlineBackupDue, backupFailing, newsDue, nextBackupError, seeNews, type Log, type Workout,
 } from '../src/model.ts';
 import { csvCell, parseBackup, serialize, toBackupJSON, toCSV } from '../src/backup.ts';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from '../src/crypto.ts';
@@ -123,10 +123,9 @@ test('stats: Epley 1RM, dumbbell volume counts both hands, bodyweight adds the p
   assert.equal(volumeOf(v.entries.find((e) => e.exerciseId === 'push-up')!, pu, 70), 1400);
   assert.equal(fmtSet({ w: 0, r: 20 }, pu), 'BW×20');
   assert.equal(fmtSet({ w: 20, r: 10 }, db), '20/DB×10');
-  assert.deepEqual(weekStats(v, D2), { sessions: 1, sets: 4, volume: 20 * 10 + 60 * 8 + 62.5 * 6 });
   assert.deepEqual(workoutStats(v, v.workouts[0]), { sets: 4, volume: 20 * 10 + 60 * 8 + 62.5 * 6 });
   const two = did(l, D1, [[bench, [[70, 3]]]], '18:00');
-  assert.equal(weekStats(viewOf(two), D2).sessions, 2, 'two workouts on one day are two sessions');
+  assert.equal(totals(viewOf(two), D1, D2).workouts, 2, 'two workouts on one day are two sessions');
 });
 
 test('profiles never mix, and deleting one removes only theirs', () => {
@@ -776,6 +775,8 @@ test('forgotten workouts, the Monday recap, what to do today, and when a backup 
   // Following a plan: the next one in turn.
   did('2026-09-27', bench, 3, 'starter-push');
   assert.deepEqual(upNext(viewOf(l), '2026-09-28'), { templateId: 'starter-pull', reason: 'Next in Push Pull Legs' });
+  assert.equal(following(viewOf(l), '2026-09-28')?.next, 'starter-pull', 'the plan you are on, and its next day');
+  assert.equal(following(v0, '2026-09-28'), undefined, 'no plan followed: nothing is "next"');
   assert.equal(backupDue(l, at('2026-09-28')), true, 'never backed up, plenty logged');
   assert.equal(backupDue({ ...l, settings: { ...l.settings, backupChoice: 'local' } }, at('2026-09-28')), true, 'a week of changes still nudges');
 });
@@ -1074,12 +1075,25 @@ test('do again: the template if it still exists, else the same exercises and set
 
 test('totals and the week count finished workouts only, not sets ticked in the one still going', () => {
   let l = did(newLog('Asha', 1), D1, [[bench, [[60, 10]]]]);
-  const before = totals(viewOf(l), D1, D2), week = weekStats(viewOf(l), D1);
+  const before = totals(viewOf(l), D1, D2), week = weekVsLast(viewOf(l), D1);
   l = startWorkout(l, undefined, at(D1, '18:00'));
   const w = active(l);
   l = putWorkout(l, { ...w, exercises: [{ exerciseId: bench, sets: [{ w: 100, r: 5 }] }] });
   assert.deepEqual(totals(viewOf(l), D1, D2), before);
-  assert.deepEqual(weekStats(viewOf(l), D1), week);
+  assert.deepEqual(weekVsLast(viewOf(l), D1), week);
+});
+
+test('Home: "this week" starts on Monday, like the weekly goal, and is set against the same days of last week', async () => {
+  const { weekProgress } = await import('../src/fun.ts');
+  // 2026-09-28 is a Monday. Workouts: the Thursday and Sunday before, the Monday and the Wednesday after.
+  let l = newLog('Asha', 1);
+  for (const d of ['2026-09-24', '2026-09-27', '2026-09-28', '2026-09-30']) l = did(l, d, [[bench, [[20, 10, 'W'], [60, 10]]]]);
+  const v = viewOf(l), w = weekVsLast(v, '2026-09-30');
+  assert.equal(w.now.workouts, 2, 'Sunday belongs to last week, though it is within the last 7 days');
+  assert.equal(w.now.workouts, weekProgress(v, '2026-09-30', 3).done, 'the figures and the goal count the same workouts');
+  assert.deepEqual([w.now.sets, w.now.volume], [2, 1200], 'warm-ups are not counted as sets');
+  assert.equal(w.before.workouts, 0, 'last week up to its Wednesday: Thursday and Sunday are still to come');
+  assert.equal(weekVsLast(v, '2026-10-04').before.workouts, 2);
 });
 
 test('a workout length says its unit; the live clock is a stopwatch', () => {
@@ -1257,4 +1271,7 @@ test('theme: every text colour is 4.5:1 or better on the surfaces it sits on, li
       assert.ok(ratio(c[fg], c[bg]) >= 4.5, `${name}: ${fg} on ${bg} is ${ratio(c[fg], c[bg]).toFixed(2)}:1`);
     }
   }
+  // The slab (scoreboard.tsx) has its own graphite and text, the same in both themes.
+  const slab = /bg: dark \? '(#\w+)' : '(#\w+)', soft: [^,]+, text: '(#\w+)', muted: '(#\w+)', mint: '(#\w+)'/.exec(readFileSync('src/scoreboard.tsx', 'utf8'))!;
+  for (const bg of slab.slice(1, 3)) for (const fg of slab.slice(3)) assert.ok(ratio(fg, bg) >= 4.5, `slab: ${fg} on ${bg} is ${ratio(fg, bg).toFixed(2)}:1`);
 });
