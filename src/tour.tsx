@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useTheme } from './store';
+import { figure, Outline, Quiet, useSlab } from './board';
 import { Button, MAX_WIDTH, T } from './ui';
 import { radius, space } from './theme';
 
@@ -31,6 +32,7 @@ const useStep = () => useSyncExternalStore((f) => { subs.add(f); return () => su
 /** Rendered by the tabs layout, over everything. `inset`: the home-indicator space under the 70px tab bar. */
 export function TourOverlay({ inset }: { inset: number }) {
   const { c } = useTheme();
+  const p = useSlab();
   const i = useStep();
   const s = i === null ? null : STEPS[i];
   useEffect(() => { if (s) router.navigate(TAB_PATHS[s.tab]); }, [s]);
@@ -39,23 +41,28 @@ export function TourOverlay({ inset }: { inset: number }) {
   const pct = `${((s.tab + 0.5) / TAB_PATHS.length) * 100}%` as const;
   return (
     <View style={{ position: 'absolute', inset: 0 }} accessibilityViewIsModal>
-      <Pressable accessible={false} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)' }} onPress={end} />
+      <Pressable accessible={false} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)' }} onPress={end} />
       {/* Ring on the tab this step is about. */}
       <View pointerEvents="none" style={{ position: 'absolute', bottom: inset + 5, width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', height: 60 }}>
         <View style={{ position: 'absolute', left: pct, marginLeft: -30, width: 60, height: 60, borderRadius: 30, borderWidth: 3, borderColor: c.accent }} />
       </View>
       <View style={{ position: 'absolute', left: space.lg, right: space.lg, bottom: 70 + inset + space.lg, alignItems: 'center' }}>
-        <View accessibilityRole="alert" style={{ width: '100%', maxWidth: 520, backgroundColor: c.card, borderRadius: radius.lg, padding: space.lg, gap: space.sm, boxShadow: '0 8px 30px rgba(0,0,0,0.25)' }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Ionicons name={s.icon} size={24} color={c.accent} />
-            <T v="title" style={{ flex: 1 }}>{s.title}</T>
-            <T v="small">{i + 1} / {STEPS.length}</T>
+        <View accessibilityRole="alert" style={{ width: '100%', maxWidth: 520, backgroundColor: p.bg, borderRadius: radius.lg, borderWidth: 1, borderColor: p.soft, padding: space.lg, boxShadow: '0 8px 30px rgba(0,0,0,0.25)' }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <View aria-hidden style={{ flex: 1, flexDirection: 'row', gap: 4 }}>
+              {STEPS.map((x, k) => <View key={x.title} style={{ flex: 1, height: 8, borderRadius: 3, backgroundColor: k <= i ? p.mint : p.soft }} />)}
+            </View>
+            <T v="label" color={p.muted}>{i + 1} of {STEPS.length}</T>
           </View>
-          <T>{s.body}</T>
-          <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.xs }}>
-            {last ? null : <Button title="Skip" kind="ghost" onPress={end} style={{ paddingHorizontal: space.sm }} />}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.lg }}>
+            <T style={{ ...figure(34), flex: 1 }} color={p.text}>{s.title}</T>
+            <Ionicons name={s.icon} size={28} color={p.text} />
+          </View>
+          <T style={{ marginTop: space.sm, fontSize: 16, lineHeight: 23 }} color={p.text}>{s.body}</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.lg }}>
+            {last ? null : <View style={{ marginLeft: -space.md }}><Quiet title="Skip" label="Skip the tour" onPress={end} onSlab /></View>}
             <View style={{ flex: 1 }} />
-            {i > 0 && <Button title="Back" kind="secondary" onPress={() => set(i - 1)} style={{ paddingHorizontal: space.lg }} />}
+            {i > 0 && <Outline title="Back" onPress={() => set(i - 1)} onSlab style={{ minHeight: 52 }} />}
             <Button title={last ? 'Start logging' : 'Next'} onPress={() => (last ? end() : set(i + 1))} style={{ paddingHorizontal: space.xl }} />
           </View>
         </View>

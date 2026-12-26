@@ -6,6 +6,19 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-27', title: 'A whole new Uplift', changes: [
+    { kind: 'new', icon: 'barbell-outline', title: 'Log a set with one thumb', text: 'Your next set waits at the bottom of the screen: − and + to adjust it, one big button to log it. Then it turns into a rest timer you can read from the bench.' },
+    { kind: 'new', icon: 'home-outline', title: 'Home, rebuilt around today', text: 'Your next workout is the headline, one tap to start. Mid-workout, it’s your clock. Below it, your week and how it compares with the same days last week.' },
+    { kind: 'new', icon: 'ribbon-outline', title: 'A proper finish', text: 'Your numbers, new personal bests and your week, all on one screen.' },
+    { kind: 'better', icon: 'play-outline', title: 'Start any template in one tap', text: 'Tap play on Train. Plans fold away, and the one you’re following comes first.' },
+    { kind: 'better', icon: 'stats-chart-outline', title: 'History as a scoreboard', text: 'Your week and month against the last one, bars against your goal, and a small chart for every lift.' },
+    { kind: 'better', icon: 'scale-outline', title: 'Your weight, front and centre', text: 'Me opens on your weight trend and how far you are from your target, with a bigger chart.' },
+    { kind: 'better', icon: 'body-outline', title: 'Your best on every exercise', text: 'Open an exercise to see how it’s done next to the best you’ve lifted.' },
+    { kind: 'new', icon: 'trophy-outline', title: 'A wall of trophies', text: 'See every trophy at once and how close you are to the next. Tap one for its story. Challenges fill up a block at a time.' },
+    { kind: 'better', icon: 'share-social-outline', title: 'A month worth sharing', text: 'Wrapped and the pictures you share have bigger numbers, with your bests up front.' },
+    { kind: 'better', icon: 'arrow-up-circle-outline', title: 'Menus open at the bottom', text: 'Menus and confirmations slide up to where your thumb already is. Tap outside a menu to close it.' },
+    { kind: 'fixed', icon: 'calendar-outline', title: 'One meaning of “this week”', text: 'The weekly goal and the numbers on Home now both count from Monday, so they always agree.' },
+  ] },
   { date: '2026-12-26', title: 'A bolder Uplift, step one', changes: [
     { kind: 'better', icon: 'color-palette-outline', title: 'Mint means go', text: 'Mint now marks the next thing to do and your gains. The tab or filter you’ve picked is dark instead, so the main button stands out.' },
     { kind: 'better', icon: 'text-outline', title: 'Bolder headings and numbers', text: 'Titles, figures and buttons are heavier and quicker to read at a glance. More screens follow in the next updates.' },

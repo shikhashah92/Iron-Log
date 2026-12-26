@@ -71,7 +71,7 @@ export function Button({ title, onPress, kind = 'primary', icon, disabled, style
   const fg = { primary: c.onAccent, secondary: c.text, danger: c.danger, ghost: c.accent, ink: '#FFFFFF' }[kind];
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={title} disabled={disabled} onPress={onPress}
-      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
+      style={({ pressed }) => [s.btn, { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] },
         kind === 'danger' && { borderWidth: 1, borderColor: c.danger }, style]}>
       {icon && <Ionicons name={icon} size={20} color={fg} />}
       {/* A link-style button keeps its sentence; the others are short commands, in capitals. */}

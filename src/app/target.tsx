@@ -6,7 +6,8 @@ import { useLog, useTheme } from '../store';
 import { notify } from '../io';
 import { goBack } from '../components';
 import { DateField } from '../DateField';
-import { Banner, Button, Card, Chip, Field, Gap, Header, IconButton, Screen, selectAll, T } from '../ui';
+import { Banner, Button, Chip, Field, Gap, Header, IconButton, Screen, selectAll, T } from '../ui';
+import { fig, SlabPanel, useSlab } from '../figures';
 import { space } from '../theme';
 
 const r1 = (n: number) => String(Math.round(n * 10) / 10);
@@ -16,6 +17,7 @@ const parse = (t: string) => { const n = parseFloat(t.replace(',', '.')); return
 export default function TargetScreen() {
   const { log, v, update } = useLog();
   const { c } = useTheme();
+  const slab = useSlab();
   const units = log.settings.units ?? { weight: 'kg', length: 'cm' };
   const cur = v.profile.target;
   const trend = trendOf(v.weighIns).at(-1)?.trend;
@@ -43,9 +45,9 @@ export default function TargetScreen() {
         {editStart ? <Field label={`Starting weight (${units.weight})`} value={start} onChangeText={setStart} inputMode="decimal" onFocus={selectAll} />
           : <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
             <T v="small" style={{ flex: 1 }}>Starting from your trend, {start} {units.weight}</T>
-            <Button title="Change" kind="ghost" onPress={() => setEditStart(true)} style={{ minHeight: 36, paddingHorizontal: space.sm }} />
+            <Button title="Change" kind="ghost" onPress={() => setEditStart(true)} style={{ minHeight: 44, paddingHorizontal: space.sm }} />
           </View>}
-        <Field label={`Target (${units.weight})`} value={goal} onChangeText={setGoal} inputMode="decimal" autoFocus onFocus={selectAll} />
+        <Field label={`Target (${units.weight})`} value={goal} onChangeText={setGoal} inputMode="decimal" autoFocus onFocus={selectAll} style={{ fontSize: 40, fontWeight: '900', letterSpacing: -1.6, minHeight: 72 }} />
         <View style={{ gap: space.xs }}>
           <T v="label">By</T>
           {/* The usual lengths in one tap; the date for anything else. */}
@@ -55,13 +57,14 @@ export default function TargetScreen() {
           <DateField value={date} onChange={setDate} min={addDays(iso, 7)} max={addDays(iso, 3 * 365)} label="Target date" />
         </View>
         {rate && (
-          <Card>
-            <T style={{ fontWeight: '600' }}>{rate.pctPerWeek >= 0 ? 'Lose' : 'Gain'} {Math.abs(rate.pctPerWeek).toFixed(2)}% of your weight a week</T>
-            <T v="small">About {fmtWeight(Math.abs(rate.kgPerWeek), units.weight)} a week to start, easing off as you go · {dateWithYear(date)}</T>
-            <T v="small" style={{ marginTop: space.xs, fontSize: 12 }}>
+          <SlabPanel>
+            <T v="label" color={slab.muted}>{rate.pctPerWeek >= 0 ? 'Lose' : 'Gain'} each week</T>
+            <T style={fig(56)} color={slab.text}>{Math.abs(rate.pctPerWeek).toFixed(2)}%</T>
+            <T style={{ fontWeight: '700', fontSize: 15, marginTop: space.xs }} color={slab.text}>About {fmtWeight(Math.abs(rate.kgPerWeek), units.weight)} a week to start, easing off as you go · {dateWithYear(date)}</T>
+            <T v="small" style={{ marginTop: space.sm }} color={slab.muted}>
               The plan is a steady percentage per week, not a straight line: that’s how sustainable change tends to go. Your trend (not single weigh-ins) is compared with it.
             </T>
-          </Card>
+          </SlabPanel>
         )}
         {warning && <Banner text={warning} />}
         <Button title="Save target" onPress={save} disabled={!valid} />

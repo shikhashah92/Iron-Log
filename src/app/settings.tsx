@@ -11,8 +11,9 @@ import { defaultStep } from '../fun';
 import { clearSnapshots } from '../safety';
 import { confirm, menu, notify, saveFile } from '../io';
 import { BASE, isAndroid, isIOS, isStandalone, useInstall } from '../pwa';
-import { Card, Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
+import { Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
 import { goBack } from '../components';
+import { Head } from '../board';
 import { startTour } from '../tour';
 import { space } from '../theme';
 
@@ -52,11 +53,7 @@ export default function Settings() {
   const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
-  const icon = (name: keyof typeof Ionicons.glyphMap, color = c.accent) => (
-    <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={name} size={20} color={color} />
-    </View>
-  );
+  const icon = (name: keyof typeof Ionicons.glyphMap, color = c.text) => <View style={{ width: 28 }}><Ionicons name={name} size={22} color={color} /></View>;
   const setSettings = (patch: Partial<S>) => update((l) => ({ ...l, settings: { ...l.settings, ...patch } }));
 
   function contact() {
@@ -101,72 +98,69 @@ export default function Settings() {
     'Your details, workouts, weigh-ins and photos are saved in this browser on this device. Nothing is uploaded unless you turn on Online backup, and there are no ads, analytics or trackers.\n\n'
     + 'It only leaves the phone when you choose to: a backup file you save, a CSV you export, an email you send us, or Online backup. Locked backup files are encrypted with your passphrase.\n\n'
     + 'Online backup sends everything except photos to our server, tied to your email. It isn’t locked with a passphrase: your sign-in protects it, and you can delete it any time. Clearing this browser’s site data deletes what’s on the phone, so keep a backup.');
-  const label = (t: string) => <T v="label" style={{ marginTop: space.lg, marginBottom: space.sm }}>{t}</T>;
-  const card = { paddingHorizontal: space.lg };
+  const name = (t: string) => <T style={{ fontWeight: '600', marginTop: space.lg, marginBottom: space.sm }}>{t}</T>;
 
   return (
     <Screen>
       <Header title="Settings" left={<IconButton icon="chevron-back" label="Back" onPress={goBack} />} />
-      {label('Workouts')}
-      <Card style={{ gap: space.sm }}>
-        <T style={{ fontWeight: '600' }}>Rest timer</T>
+      <Head title="Workouts" />
+      <View>
+        {name('Rest timer')}
         <Segmented<string> value={String(s.restSecs)} onChange={(x) => setSettings({ restSecs: Number(x) })} options={[
           { id: '0', label: 'Off' }, { id: '60', label: '1:00' }, { id: '90', label: '1:30' }, { id: '120', label: '2:00' }, { id: '180', label: '3:00' },
         ]} />
-        <T v="small">Starts when you tick a set as done.</T>
-        <T style={{ fontWeight: '600', marginTop: space.sm }}>Units</T>
+        <T v="small" style={{ marginTop: space.sm }}>Starts when you tick a set as done.</T>
+        {name('Units')}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}><Segmented value={units.weight} onChange={(weight) => update((l) => withUnits(l, { ...units, weight }))} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>
           <View style={{ flex: 1 }}><Segmented value={units.length} onChange={(length) => update((l) => withUnits(l, { ...units, length }))} options={[{ id: 'cm', label: 'cm' }, { id: 'in', label: 'ft / in' }]} /></View>
         </View>
-        <T v="small">Everywhere in the app: lifts, plates and body weight.</T>
+        <T v="small" style={{ marginTop: space.sm, marginBottom: space.sm }}>Everywhere in the app: lifts, plates and body weight.</T>
         <Row left={icon('trending-up')} title="Weight suggestions" subtitle={v.profile.progression?.off ? 'Off' : `“Beat last time”, going up ${num(v.profile.progression?.step ?? defaultStep(v.unit))} ${v.unit} at a time`} right={chevron} onPress={progression} last />
-      </Card>
-      {label('Reminders')}
-      <Card pad={false} style={card}>
+      </View>
+      <Head title="Reminders" />
+      <View>
         <Row left={icon('calendar-outline')} title="Training days" subtitle={v.profile.trainDays?.length ? `${v.profile.trainDays.map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d]).join(', ')} at ${v.profile.trainTime ?? '07:00'}` : 'Your training days in your own calendar'} right={chevron} onPress={() => router.push('/training')} />
         <Row left={icon('scale-outline')} title="Weigh-ins" subtitle={{ daily: 'Daily', '3x': '3 times a week', weekly: 'Weekly', off: 'Off' }[every]} right={chevron} onPress={weighIns} last />
-      </Card>
-      {label('Your data')}
-      <Card pad={false} style={card}>
+      </View>
+      <Head title="Your data" />
+      <View>
         {cloudAvailable ? <Row left={icon('cloud-outline')} title="Online backup" right={chevron} onPress={() => router.push('/online-backup')}
           subtitle={cloud ? `On · last backup ${ago(cloud.lastAt).toLowerCase()}` : 'Off · a daily backup tied to your email (no photos)'} /> : null}
         <Row left={icon('shield-checkmark-outline')} title={cloud ? 'Save a backup file' : 'Back up now'} subtitle={cloud ? 'A locked file, encrypted with your passphrase' : `A locked file, encrypted with your passphrase. Last backup: ${ago(s.lastBackupAt)}`} right={chevron} onPress={backup.exportLocked} />
         <Row left={icon('cloud-download-outline')} title="Restore from a backup" subtitle="Replace what’s here with a backup file" right={chevron} onPress={backup.restore} />
         <Row left={icon('time-outline')} title="Undo history" subtitle="Go back to an earlier version (last 10)" right={chevron} onPress={() => router.push('/undo')} />
-        <Row left={icon('ellipsis-horizontal')} title="More options" subtitle="Unlocked backup, check a file, spreadsheet export" right={chevron} onPress={moreBackup} last />
-      </Card>
-      <Gap h={space.sm} />
-      <Card pad={false} style={card}>
+        <Row left={icon('ellipsis-horizontal')} title="More options" subtitle="Unlocked backup, check a file, spreadsheet export" right={chevron} onPress={moreBackup} />
         <Row left={icon('swap-horizontal-outline')} title="Move from another app" subtitle="Import from Strong, or we’ll help with anything else" right={chevron} onPress={moveIn} last />
-      </Card>
+      </View>
       <T v="small" style={{ lineHeight: 20, marginTop: space.sm }}>
         {cloud ? `Backed up online once a day as ${cloud.email}. To use another phone, sign in there with the same email.`
           : `Your data lives only on this device${s.backupChoice === 'local' ? ', and you chose not to keep a copy elsewhere' : ''}. To use another phone, back up here and restore there.`}
       </T>
-      {label('App')}
-      <Card style={{ gap: space.sm }}>
-        <T style={{ fontWeight: '600' }}>Appearance</T>
+      <Head title="App" />
+      <View>
+        {name('Appearance')}
         <Segmented<Theme> value={s.theme} onChange={(theme) => setSettings({ theme })} options={[
           { id: 'system', label: 'Automatic' }, { id: 'light', label: 'Light' }, { id: 'dark', label: 'Dark' },
         ]} />
+        <Gap h={space.sm} />
         <Row left={icon('people-outline')} title="Profiles" subtitle={`Logging as ${v.profile.name} · ${plural(log.profiles.length, 'profile')} on this device`} right={chevron} onPress={() => router.push('/profiles')}
           last={!(!isStandalone() && (canInstall || isIOS() || isAndroid()))} />
         {!isStandalone() && (canInstall || isIOS() || isAndroid()) ? (canInstall
           ? <Row left={icon('download-outline')} title="Install Uplift" subtitle="Opens like an app, works offline" right={chevron} onPress={install} last />
           : <Row left={icon('share-outline')} title="Add to Home Screen" subtitle="Step-by-step for your phone. Keeps your data safer." right={chevron} onPress={() => router.push('/install')} last />) : null}
-      </Card>
-      {label('Help')}
-      <Card pad={false} style={card}>
+      </View>
+      <Head title="Help" />
+      <View>
         <Row left={icon('sparkles-outline')} title="What’s new" subtitle="Every change to Uplift, newest first" right={chevron} onPress={() => router.push('/whats-new')} />
         <Row left={icon('map-outline')} title="App tour" subtitle="A quick walk through each screen" right={chevron} onPress={() => { goBack(); startTour(); }} />
         <Row left={icon('lock-closed-outline')} title="Privacy" subtitle={cloud ? 'What stays on this phone, and what’s backed up' : 'Everything stays on this phone'} right={chevron} onPress={privacy} />
         <Row left={icon('mail-outline')} title="Contact support" subtitle={`Questions, bugs or ideas: ${SUPPORT_EMAIL}`} right={chevron} onPress={contact} last />
-      </Card>
-      <Gap />
-      <Card pad={false} style={card}>
+      </View>
+      <Head title="Start over" />
+      <View>
         <Row left={icon('trash-outline', c.danger)} title="Erase all data" subtitle="Clear everything here (you can undo it from Undo history)" onPress={eraseAll} last />
-      </Card>
+      </View>
       <Gap />
       <T v="small" center>Uplift {Constants.expoConfig?.version ?? ''} · {cloud ? 'Online backup on' : 'No account'} · No ads, no tracking</T>
       <Gap h={space.sm} />

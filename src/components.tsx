@@ -4,17 +4,19 @@ import { Animated, Easing, Image, Modal, Pressable, StyleSheet, View } from 'rea
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import {
-  ACTIVITY_GROUPS, addDays, clock, dateWithYear, recordLabel, recordsOf, fmtDur, secsOf, estOneRM, isTimed, fmtSet, getEx, hasArt, historyOf, plural, today, isCustom, isFav, lastEntry, longDate, newId, num, putTemplate, shortDate, toggleFav, topLoad, inUnit, fmtKg, twoDb,
+  ACTIVITY_GROUPS, addDays, clock, dateWithYear, recordLabel, recordsOf, fmtDur, secsOf, estOneRM, isTimed, fmtSet, getEx, hasArt, historyOf, today, isCustom, isFav, lastEntry, longDate, newId, num, putTemplate, shortDate, toggleFav, topLoad, inUnit, fmtKg, twoDb,
   type Entry, type Exercise, type TemplateExercise, type View as LogView, type Workout,
 } from './model';
 import { GROUPS } from './exercises';
 import { drawWorkout, shareWorkout } from './share';
 import { ask, menu, notify } from './io';
 import { useLog, useTheme } from './store';
-import { adjustRest, stopRest, useRest, useRestLabel } from './timer';
+import { useRest } from './timer';
 import { Button, Card, Chip, Field, Gap, MAX_WIDTH, Segmented, T } from './ui';
 import { sans, radius, space } from './theme';
 import { isAndroid, isIOS, isStandalone } from './pwa';
+import { niceTicks, plotOf } from './chart';
+import { Figures } from './figures';
 
 // iOS Safari offers "Use Strong Password" on any masked field, which would replace the passphrase the person must write
 // down with a random one. There it stays visible (easier to copy down correctly, too); elsewhere a normal masked field.
@@ -110,37 +112,40 @@ export function Star({ id }: { id: string }) {
   );
 }
 
-/** One exercise in a list: name, tags, the last time it was done, and a tiny trend line. */
+/** One exercise in a list: its drawing, name and group, the last time it was done, and a tiny trend line. */
 /** `right` sits inside the tap area; the star and `actions` are buttons of their own, so they sit beside it (no nested buttons). */
 export function ExRow({ ex, right, actions, onPress, star = true, last }: {
   ex: Exercise; right?: ReactNode; actions?: ReactNode; onPress?: () => void; star?: boolean; last?: boolean;
 }) {
-  const { v, photo } = useLog();
+  const { v, photo, update } = useLog();
   const { c } = useTheme();
+  const fav = isFav(v, ex.id);
   const prev = lastEntry(v, ex.id);
   const best = prev ? fmtSet(prev.sets.reduce((a, b) => (b.w > a.w || (b.w === a.w && b.r > a.r) ? b : a)), ex, v.unit) : null;
   return (
     <View style={[st.rowWrap, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}>
-    {star && <Star id={ex.id} />}
+    {/* Like Star, but a full 44 wide, in the ink colour: a favourite is a choice, not something to do. */}
+    {star && (
+      <Pressable accessibilityRole="button" aria-pressed={fav} accessibilityLabel={fav ? 'Remove from favorites' : 'Add to favorites'} onPress={() => update((l) => toggleFav(l, ex.id))}
+        style={{ width: 44, minHeight: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={fav ? 'star' : 'star-outline'} size={20} color={fav ? c.text : c.muted} />
+      </Pressable>
+    )}
     <Pressable accessibilityRole="button" accessibilityLabel={ex.name} onPress={onPress ?? (() => openExercise(ex.id))}
       style={({ pressed }) => [st.row, { flex: 1 }, pressed && { opacity: 0.6 }]}>
-      {photo(ex.id) ? <Thumb uri={photo(ex.id)} /> : hasArt(ex.id) ? (
-        <View style={{ width: 44, height: 44, borderRadius: 8, backgroundColor: c.chip, alignItems: 'center', justifyContent: 'center' }}>
-          <Illustration id={ex.id} size={40} />
+      {photo(ex.id) ? <Thumb uri={photo(ex.id)} size={56} /> : (
+        <View style={{ width: 56, height: 56, borderRadius: 10, backgroundColor: hasArt(ex.id) ? c.chip : undefined, alignItems: 'center', justifyContent: 'center' }}>
+          {hasArt(ex.id) ? <Illustration id={ex.id} size={50} /> : null /* no drawing: just the space, so names line up */}
         </View>
-      ) : <View style={{ width: 44 }} /> /* same slot with no drawing, so names line up */}
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <T numberOfLines={2} style={{ fontFamily: sans, fontWeight: '600', fontSize: 18, lineHeight: 21 }}>{ex.name}</T>
-        <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap' }}>
-          <Tag label={ex.group} />
-          {ex.equip ? <Tag label={ex.equip} /> : null}
-          {isCustom(v, ex.id) && <Tag label="Custom" tone="accent" />}
-        </View>
+      )}
+      <View style={{ flex: 1, minWidth: 0, gap: 2 }}>
+        <T numberOfLines={2} style={{ fontWeight: '800', fontSize: 17, lineHeight: 21, letterSpacing: -0.3 }}>{ex.name}</T>
+        <T v="small" numberOfLines={1} style={{ fontSize: 13 }}>{[ex.group, ex.equip].filter(Boolean).join(' · ')}{isCustom(v, ex.id) ? <T v="small" style={{ fontSize: 13, fontWeight: '800' }} color={c.text}> · Custom</T> : null}</T>
       </View>
       {right ?? (
         <View style={{ alignItems: 'flex-end', gap: 2 }}>
           {prev && <T v="mono" style={{ fontSize: 12 }}>{shortDate(prev.date)}</T>}
-          {best && <T style={{ fontFamily: sans, fontSize: 13 }}>{best}</T>}
+          {best && <T style={{ fontSize: 14, fontWeight: '800' }}>{best}</T>}
           <Spark id={ex.id} />
         </View>
       )}
@@ -177,26 +182,28 @@ const dayMs = (d: string) => new Date(`${d}T12:00:00`).getTime();
 
 export interface ChartSeries { points: { date: string; v: number }[]; style: 'dots' | 'line' | 'dash'; color?: string; label?: string }
 /**
- * Values over real time: the x-axis is dates (a long break shows as a gap), labelled with years. Several series share
- * the axes (e.g. weigh-in dots, the trend line, the planned curve); `band` shades a y-range (e.g. healthy BMI weights).
+ * Values over real time: the x-axis is dates (a long break shows as a gap), labelled with years; the y-axis has round
+ * steps. Several series share the axes (e.g. weigh-in dots, the trend line, the planned curve) and differ by shape, not
+ * colour; `band` shades a labelled y-range (e.g. healthy BMI weights); `peak` marks and labels the highest point.
  * Touch or hover to read a day: it snaps to the nearest logged day and shows each labelled series there.
  */
-export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in this range.' }: {
-  series: ChartSeries[]; band?: { lo: number; hi: number }; unit?: string; empty?: string;
+export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in this range.', height = 190, peak }: {
+  series: ChartSeries[]; band?: { lo: number; hi: number; label?: string }; unit?: string; empty?: string; height?: number; peak?: boolean;
 }) {
   const { c } = useTheme();
   const [at, setAt] = useState<string | null>(null); // the day being read
   const all = series.flatMap((s) => s.points);
   // A line needs two different days (one weigh-in plus its own trend point is still one day).
   if (new Set(all.map((p) => p.date)).size < 2) return <T v="small" style={{ fontStyle: 'italic', marginVertical: space.sm }}>{all.length ? 'Log this on at least two days to see a trend.' : empty}</T>;
-  const W = 320, H = 150, pl = 4, pr = 34, pt = 10, pb = 20;
+  const W = 340, H = height, pl = 4, pr = 46, pt = 18, pb = 24;
   const xs = all.map((p) => dayMs(p.date)), vs = all.map((p) => p.v);
   const x0 = Math.min(...xs), x1 = Math.max(...xs), span = x1 - x0 || 1;
   const mn = Math.min(...vs), mx = Math.max(...vs), pad = (mx - mn) * 0.12 || Math.max(1, mx * 0.05);
   const lo = mn - pad, hi = mx + pad;
   const X = (d: string) => pl + ((dayMs(d) - x0) / span) * (W - pl - pr);
   const Y = (v: number) => pt + (1 - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo)) * (H - pt - pb);
-  const text = { fontSize: 9, fill: c.muted, fontFamily: sans };
+  const text = { fontSize: 11, fill: c.muted, fontFamily: sans };
+  const ticks = niceTicks(lo, hi, 4);
   const first = all.reduce((m, p) => (p.date < m ? p.date : m), all[0].date), last = all.reduce((m, p) => (p.date > m ? p.date : m), all[0].date);
   // What a reading shows: the labelled series (or the first, if none are), each at its point nearest the day.
   const read = series.some((s) => s.label) ? series.filter((s) => s.label) : series.slice(0, 1);
@@ -212,38 +219,48 @@ export function TimeChart({ series, band, unit = '', empty = 'Nothing logged in 
   const covers = (s: ChartSeries, d: string) => (s.style === 'dots' ? s.points.some((p) => p.date === d) : s.points.some((p) => p.date <= d) && s.points.some((p) => p.date >= d));
   const readings = shownAt ? read.filter((s) => s.points.length && covers(s, shownAt)).map((s) => ({ s, p: nearest(s.points, shownAt) })) : [];
   const now = today(), future = last > now && first <= now; // a plan running ahead: mark where today is
+  const top = peak && series[0]?.points.length ? series[0].points.reduce((a, b) => (b.v > a.v ? b : a)) : null;
   return (
     <View style={{ marginVertical: space.sm }}>
-    <View accessibilityLiveRegion="polite" style={{ minHeight: 20, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md }}>
+    <View accessibilityLiveRegion="polite" style={{ minHeight: 22, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md }}>
       {shownAt ? <>
-        <T v="small" style={{ fontWeight: '600', color: c.text }}>{longDate(shownAt)}</T>
-        {readings.map(({ s, p }, i) => <T key={i} v="small">{s.label ? `${s.label} ` : ''}<T v="small" style={{ fontWeight: '700' }} color={s.color ?? c.accent}>{num(Math.round(p.v * 10) / 10)}{unit}</T></T>)}
+        <T v="small" style={{ fontWeight: '700', color: c.text }}>{longDate(shownAt)}</T>
+        {readings.map(({ s, p }, i) => <T key={i} v="small">{s.label ? `${s.label} ` : ''}<T v="small" style={{ fontWeight: '800' }} color={c.text}>{num(Math.round(p.v * 10) / 10)}{unit}</T></T>)}
       </> : <T v="small" style={{ fontSize: 12 }} color={c.hint}>Touch the chart to read a day</T>}
     </View>
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Chart from ${dateWithYear(first)} to ${dateWithYear(last)}`}
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Chart from ${dateWithYear(first)} to ${dateWithYear(last)}, between ${num(mn)} and ${num(mx)}${unit}`}
       onPointerDown={pick} onPointerMove={(e) => { if (e.pointerType === 'mouse' || e.buttons) pick(e); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setAt(null); }}
       style={{ width: '100%', height: 'auto', touchAction: 'pan-y', cursor: 'crosshair', userSelect: 'none' }}>
-      {band && band.hi > lo && band.lo < hi && (
-        <rect x={pl} width={W - pl - pr} y={Y(Math.min(hi, band.hi))} height={Math.max(0, Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)))} fill={c.goodSoft} opacity={0.6} />
-      )}
+      {band && band.hi > lo && band.lo < hi && <>
+        <rect x={pl} width={W - pl - pr} y={Y(Math.min(hi, band.hi))} height={Math.max(0, Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)))} fill={c.chip} />
+        {band.label && Y(Math.max(lo, band.lo)) - Y(Math.min(hi, band.hi)) > 16 && <text x={pl + 4} y={Y(Math.min(hi, band.hi)) + 12} {...text} fontSize={10}>{band.label}</text>}
+      </>}
+      {ticks.map((t, i) => (
+        <g key={t}>
+          <line x1={pl} x2={W - pr} y1={Y(t)} y2={Y(t)} stroke={c.border} strokeWidth={1} />
+          <text x={W - pr + 5} y={Y(t) + 4} {...text}>{num(t)}{i === ticks.length - 1 ? unit : ''}</text>
+        </g>
+      ))}
       {series.map((s, i) => {
         const pts = [...s.points].sort((a, b) => (a.date < b.date ? -1 : 1));
-        const color = s.color ?? c.accent;
-        if (s.style === 'dots') return <g key={i}>{pts.map((p, j) => <circle key={j} cx={X(p.date)} cy={Y(p.v)} r={2.2} fill={color} opacity={0.55} />)}</g>;
+        const color = s.color ?? c.text;
+        if (s.style === 'dots') return <g key={i}>{pts.map((p, j) => <circle key={j} cx={X(p.date)} cy={Y(p.v)} r={2.5} fill={s.color ?? c.muted} />)}</g>;
         return <polyline key={i} points={pts.map((p) => `${X(p.date).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ')} fill="none" stroke={color}
-          strokeWidth={s.style === 'dash' ? 1.5 : 2} strokeDasharray={s.style === 'dash' ? '4 3' : undefined} strokeLinejoin="round" strokeLinecap="round" />;
+          strokeWidth={s.style === 'dash' ? 1.5 : 2.5} strokeDasharray={s.style === 'dash' ? '5 4' : undefined} strokeLinejoin="round" strokeLinecap="round" />;
       })}
-      <text x={W - pr + 3} y={Y(mx) + 3} {...text}>{num(mx)}{unit}</text>
-      <text x={W - pr + 3} y={Y(mn) + 3} {...text}>{num(mn)}{unit}</text>
-      <text x={pl} y={H - 5} {...text}>{dateWithYear(first)}</text>
-      <text x={W - pr} y={H - 5} textAnchor="end" {...text}>{dateWithYear(last)}</text>
+      {top && <>
+        <circle cx={X(top.date)} cy={Y(top.v)} r={5} fill={c.text} stroke={c.bg} strokeWidth={2} />
+        <text x={Math.max(pl + 14, Math.min(W - pr - 14, X(top.date)))} y={Y(top.v) - 9} textAnchor="middle" {...text} fill={c.text} fontWeight={800}>{num(Math.round(top.v * 10) / 10)}</text>
+      </>}
+      <text x={pl} y={H - 6} {...text}>{dateWithYear(first)}</text>
+      <text x={W - pr} y={H - 6} textAnchor="end" {...text}>{dateWithYear(last)}</text>
       {future && <>
-        <line x1={X(now)} x2={X(now)} y1={pt} y2={H - pb} stroke={c.border} strokeWidth={1} />
-        <text x={X(now) + 3} y={pt + 8} {...text}>Today</text>
+        <line x1={X(now)} x2={X(now)} y1={pt} y2={H - pb} stroke={c.muted} strokeWidth={1} />
+        <text x={X(now) + 4} y={pt + 9} {...text}>Today</text>
       </>}
       {shownAt && <>
-        <line x1={X(shownAt)} x2={X(shownAt)} y1={pt} y2={H - pb} stroke={c.muted} strokeWidth={1} strokeDasharray="2 2" />
-        {readings.map(({ s, p }, i) => <circle key={i} cx={X(p.date)} cy={Y(p.v)} r={4} fill={c.card} stroke={s.color ?? c.accent} strokeWidth={2} />)}
+        <line x1={X(shownAt)} x2={X(shownAt)} y1={pt} y2={H - pb} stroke={c.text} strokeWidth={1} strokeDasharray="2 2" />
+        {readings.map(({ s, p }, i) => <circle key={i} cx={X(p.date)} cy={Y(p.v)} r={4.5} fill={c.bg} stroke={s.color ?? c.text} strokeWidth={2} />)}
       </>}
     </svg>
     </View>
@@ -282,8 +299,9 @@ export function SetLines({ entries, name }: { entries: Entry[]; name?: boolean }
   });
 }
 
-/** Sessions / best / 1RM for a range, the trend over real time, and the latest sessions: exercise page and Progress. */
+/** Your figures for a range, the trend over real time with your best marked, and the latest sessions: exercise page and Progress. */
 export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
+  const { c } = useTheme();
   const [range, setRange] = useState<Range>('1y');
   const [all, setAll] = useState(false);
   const ex = getEx(v, id);
@@ -291,7 +309,8 @@ export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
   const everything = historyOf(v, id);
   const h = everything.filter((e) => e.date >= since);
   const bw = v.bodyweight;
-  const series = h.map((e) => ({ date: e.date, v: isTimed(ex) ? topLoad(e, ex, bw) : inUnit(topLoad(e, ex, bw), v.unit) })).filter((x) => x.v > 0);
+  const plot = plotOf(v, id);
+  const series = plot.points.filter((p) => p.date >= since);
   const best = h.reduce((m, e) => Math.max(m, ...e.sets.filter((x) => x.kind !== 'W').map((x) => x.w)), 0);
   const list = [...everything].reverse();
   const mins = (e: Entry) => e.sets.reduce((t, x) => t + x.r, 0) / 60;
@@ -309,18 +328,18 @@ export function ProgressBlock({ v, id }: { v: LogView; id: string }) {
   return (
     <>
       <Segmented<Range> value={range} onChange={setRange} options={RANGES} />
-      <T v="small" style={{ marginTop: space.sm }}>{rangeLabel(range)} · {plural(h.length, 'session')}{h.length < everything.length ? ` (${everything.length} in all)` : ''}</T>
-      <View style={{ flexDirection: 'row', gap: space.sm, marginVertical: space.sm }}>
-        {stats.map(([k, val]) => <Stat key={k} k={k} v={val} />)}
-      </View>
-      <TimeChart series={[{ points: series, style: 'line' }, { points: series, style: 'dots' }]} empty={`No sessions in the ${rangeLabel(range).toLowerCase()}.`} />
-      {isTimed(ex) ? <T v="small" style={{ fontSize: 13 }}>{ex.kind === 'cardio' ? 'The chart shows distance per session (or minutes when no distance was logged).' : ex.yoga === 'hold' ? 'The chart shows your longest hold per session, in seconds.' : ex.yoga === 'rounds' ? 'The chart shows rounds per session.' : 'The chart shows minutes per session.'}</T> : <T v="small" style={{ fontSize: 13 }}>
+      <T v="small" style={{ marginTop: space.sm, marginBottom: space.md }}>{rangeLabel(range)}{h.length < everything.length ? ` · ${everything.length} sessions in all` : ''}</T>
+      <Figures items={stats.map(([k, val]) => ({ k, v: String(val) }))} />
+      <TimeChart peak height={200} unit={` ${plot.unit}`} series={[{ points: series, style: 'line' }, { points: series, style: 'dots', color: c.text }]} empty={`No sessions in the ${rangeLabel(range).toLowerCase()}.`} />
+      <T v="small" style={{ fontSize: 13 }}>
+        {plot.what} {series.length > 1 ? 'The large dot is your best in this range. ' : ''}
         {twoDb(ex) ? 'Values are per dumbbell; volume counts both (20 kg × 2). ' : ''}
-        {ex.weightType === 'bodyweight' ? (bw ? `Bodyweight ${fmtKg(bw, v.unit)} included. ` : 'Log your weight in the Me tab for loaded estimates. ') : ''}
-        Est. 1RM uses the Epley formula; warm-ups don’t count.
-      </T>}
-      <Gap h={space.md} />
-      <T v="label">{all ? `All sessions (${list.length})` : list.length === 1 ? 'Last session' : `Last ${Math.min(10, list.length)} sessions`}</T>
+        {ex.weightType === 'bodyweight' && plot.unit === v.unit ? (bw ? `Bodyweight ${fmtKg(bw, v.unit)} included. ` : 'Log your weight in the Me tab for loaded estimates. ') : ''}
+        {isTimed(ex) ? '' : 'Est. 1RM uses the Epley formula; warm-ups don’t count.'}
+      </T>
+      <Gap h={space.lg} />
+      <T v="label" color={c.text}>{all ? `All sessions (${list.length})` : list.length === 1 ? 'Last session' : `Last ${Math.min(10, list.length)} sessions`}</T>
+      <Gap h={space.xs} />
       <SetLines entries={all ? list : list.slice(0, 10)} />
       {list.length > 10 && <Button title={all ? 'Show fewer' : `Show all ${list.length}`} kind="ghost" onPress={() => setAll(!all)} style={{ alignSelf: 'flex-start', paddingHorizontal: 0 }} />}
     </>
@@ -388,41 +407,11 @@ export function WorkoutBar({ bottom }: { bottom: number }) {
   );
 }
 
-/** The rest countdown, floating above the tab bar on every screen while it runs. `docked`: sits below the content instead of over it. */
-export function RestBar({ bottom = 12, docked }: { bottom?: number; docked?: boolean }) {
-  const left = useRest();
-  const label = useRestLabel();
-  const { c } = useTheme();
-  if (left === null) return null;
-  const done = left <= 0;
-  const clock = `${Math.floor(Math.max(0, left) / 60)}:${String(Math.max(0, left) % 60).padStart(2, '0')}`;
-  const btn = (label: string, onPress: () => void, a11y: string) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress}
-      style={({ pressed }) => [st.tb, { backgroundColor: c.chip, borderColor: c.border, opacity: pressed ? 0.7 : 1 }]}>
-      <T style={{ fontFamily: sans, fontSize: 13 }}>{label}</T>
-    </Pressable>
-  );
-  return (
-    <View style={[st.fabWrap, { bottom, paddingHorizontal: space.lg }, docked && { position: 'relative', bottom: 0, paddingVertical: space.sm }]}>
-      <View accessibilityRole="timer" accessibilityLiveRegion="polite" style={[st.rest, { backgroundColor: c.card, borderColor: c.border }]}>
-        <T v="label" numberOfLines={2} style={{ fontSize: 11, maxWidth: 72 }}>{done ? 'Go' : label}</T>
-        <T style={{ fontFamily: sans, fontSize: 24, minWidth: 64, color: done ? c.good : c.text }}>{clock}</T>
-        {btn('−15', () => adjustRest(-15), 'Rest 15 seconds less')}
-        {btn('+15', () => adjustRest(15), 'Rest 15 seconds more')}
-        <View style={{ flex: 1 }} />
-        {btn('Done', stopRest, 'Stop rest timer')}
-      </View>
-    </View>
-  );
-}
-
 const st = StyleSheet.create({
   rowWrap: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
-  row: { minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingVertical: space.sm },
+  row: { minHeight: 76, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   fabWrap: { position: 'absolute', left: 0, right: 0, bottom: 24, alignItems: 'center', pointerEvents: 'box-none' },
   fab: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 10px rgba(0,0,0,0.2)' },
-  rest: { width: '100%', maxWidth: MAX_WIDTH - 2 * space.lg, flexDirection: 'row', alignItems: 'center', gap: space.sm, padding: space.sm + 2, borderRadius: radius.md, borderWidth: 1, boxShadow: '0 4px 12px rgba(0,0,0,0.15)' },
-  tb: { minWidth: 44, minHeight: 40, paddingHorizontal: space.sm, borderRadius: 8, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
 });
 
 /** Passphrase entry for encrypted backups. mode "set" asks twice and explains that it can't be recovered. */
@@ -490,43 +479,14 @@ export function InstallNudge({ onLater }: { onLater: () => void }) {
   const { c } = useTheme();
   const later = () => { try { localStorage.setItem(NUDGE_KEY, String(Date.now())); } catch { /* private mode: hide for this visit only */ } onLater(); };
   return (
-    <Card style={{ marginBottom: space.md, gap: space.sm, borderColor: c.accent }}>
-      <View style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-        <Ionicons name="phone-portrait-outline" size={20} color={c.accent} />
-        <T style={{ fontWeight: '600', flex: 1 }}>Add Uplift to your Home Screen</T>
-      </View>
+    <View style={{ marginTop: space.md, gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: c.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.border, borderLeftWidth: 5, borderLeftColor: c.brand }}>
+      <T v="label" color={c.text}>Add Uplift to your Home Screen</T>
       <T v="small">It opens like an app, works offline, and keeps your data safer. Takes 20 seconds.</T>
       <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Button title="Show me how" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 40 }} />
-        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 40 }} />
+        <Button title="Show me how" kind="secondary" onPress={() => router.push('/install')} style={{ flex: 1, minHeight: 44 }} />
+        <Button title="Not now" kind="ghost" onPress={later} style={{ minHeight: 44 }} />
       </View>
-    </Card>
-  );
-}
-
-/** The Add to Home Screen steps for this phone (iPhone: Safari's Share menu; otherwise Chrome's ⋮ menu). */
-export function InstallSteps() {
-  const { c } = useTheme();
-  const steps: [keyof typeof Ionicons.glyphMap, string][] = isIOS()
-    ? [['ellipsis-horizontal', 'In Safari, tap ••• next to the address bar (on some iPhones it’s ≡), then Share. On older iPhones: the Share button, a square with an arrow.'],
-      ['add-circle-outline', 'Scroll down or tap “View More”, then “Add to Home Screen”.'],
-      ['checkmark-circle-outline', 'Leave “Open as Web App” on, then tap Add.'],
-      ['apps-outline', 'Open Uplift from your Home Screen from now on.']]
-    : [['ellipsis-vertical', 'Tap the ⋮ menu at the top right of Chrome.'],
-      ['add-circle-outline', 'Tap “Add to Home screen” (or “Install app”).'],
-      ['checkmark-circle-outline', 'Tap Install.'],
-      ['apps-outline', 'Open Uplift from your Home Screen from now on.']];
-  return (
-    <Card style={{ gap: space.md }}>
-      {steps.map(([icon, text], i) => (
-        <View key={i} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-          <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
-            <Ionicons name={icon} size={18} color={c.accent} />
-          </View>
-          <T style={{ flex: 1 }}><T style={{ fontWeight: '700' }}>{i + 1}. </T>{text}</T>
-        </View>
-      ))}
-    </Card>
+    </View>
   );
 }
 
@@ -562,7 +522,7 @@ export function ShareWorkout({ w, primary, title = 'Share workout' }: { w: Worko
     return () => { on = false; };
   }, [v, w]);
   const share = () => shareWorkout(v, w, blob ?? undefined).catch(() => notify('Couldn’t make the picture', 'Try again in a moment.'));
-  return <Button title={title} icon="share-social-outline" kind={primary ? 'primary' : 'secondary'} onPress={share} style={primary ? undefined : { minHeight: 40 }} />;
+  return <Button title={title} icon="share-social-outline" kind={primary ? 'primary' : 'secondary'} onPress={share} style={primary ? undefined : { minHeight: 44 }} />;
 }
 
 /** A progress ring (the weekly goal): mint arc over a quiet track, the count in the middle. */

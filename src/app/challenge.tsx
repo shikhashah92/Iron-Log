@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { getEx, num, plural, putProfile, today } from '../model';
 import { challengeId, challengeNum, challengeUnit, readChallenge } from '../fun';
-import { useLog, useTheme } from '../store';
+import { useLog } from '../store';
 import { goBack } from '../components';
-import { Button, Gap, Header, IconButton, Screen, T } from '../ui';
-import { radius, sans, space } from '../theme';
+import { EmptyArt, figure, Figures, Outline, SlabScreen, useSlab } from '../board';
+import { Button, Gap, T } from '../ui';
+import { space } from '../theme';
 
 export const PENDING = 'uplift.pendingChallenge';
 
@@ -15,15 +15,14 @@ export const PENDING = 'uplift.pendingChallenge';
 export default function ChallengeInvite() {
   const { c: code = '' } = useLocalSearchParams<{ c?: string }>();
   const { v, update } = useLog();
-  const { c } = useTheme();
+  const p = useSlab();
   useEffect(() => { try { localStorage.removeItem(PENDING); } catch { /* fine */ } }, []);
   const d = readChallenge(`?c=${code}`);
   if (!d) {
     return (
-      <Screen edges={['top', 'bottom']}>
-        <Header title="Challenge" right={<IconButton icon="close" label="Close" onPress={goBack} />} />
-        <T>This link doesn’t hold a challenge Uplift can read. Ask your friend to send it again.</T>
-      </Screen>
+      <SlabScreen label="Challenge" onClose={goBack} slab={<View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(34)} color={p.text}>That link didn’t open</T></View>}>
+        <EmptyArt id="stretching">This link doesn’t hold a challenge Uplift can read. Ask your friend to send it again.</EmptyArt>
+      </SlabScreen>
     );
   }
   const id = challengeId(d);
@@ -39,19 +38,18 @@ export default function ChallengeInvite() {
     router.replace('/challenges');
   }
   return (
-    <Screen edges={['top', 'bottom']}>
-      <Header title="A challenge for you" right={<IconButton icon="close" label="Close" onPress={goBack} />} />
-      <View style={{ backgroundColor: c.accentSoft, borderRadius: radius.lg, padding: space.lg, gap: space.sm }}>
-        <Ionicons name="flag" size={28} color={c.accent} />
-        {d.from ? <T v="label" color={c.accent}>From {d.from}</T> : null}
-        <T style={{ fontFamily: sans, fontWeight: '800', fontSize: 26, lineHeight: 30 }}>{d.name}</T>
-        <T style={{ color: c.text }}>The task: {what}, within {plural(d.days, 'day')} of accepting.</T>
-      </View>
+    <SlabScreen label="A challenge for you" onClose={goBack} slab={
+      <>
+        {d.from ? <T v="label" color={p.mint} style={{ marginTop: space.md }}>From {d.from}</T> : null}
+        <View accessibilityRole="header" style={{ marginTop: space.sm }}><T style={figure(42)} color={p.text}>{d.name}</T></View>
+        <Figures items={[[unit, challengeNum(d, v, d.target)], [d.days === 1 ? 'day to do it' : 'days to do it', d.days]]} />
+        <T style={{ marginTop: space.lg, marginBottom: space.xl, lineHeight: 24 }} color={p.muted}>The task: {what}, within {plural(d.days, 'day')} of accepting.</T>
+        {already ? <Outline title="See my challenges" onSlab onPress={() => router.replace('/challenges')} /> : <Button title="Accept the challenge" icon="checkmark" onPress={accept} />}
+      </>
+    }>
       <Gap />
-      {already ? <T v="small" center>You’ve already accepted this one.</T> : <Button title="Accept the challenge" icon="checkmark" onPress={accept} />}
-      <Gap h={space.sm} />
-      <Button title={already ? 'See my challenges' : 'Not now'} kind="ghost" onPress={() => (already ? router.replace('/challenges') : goBack())} />
-      <T v="small" center style={{ marginTop: space.md, fontSize: 12 }}>It stays on this phone. {d.from ?? 'Your friend'} won’t see your progress unless you share it.</T>
-    </Screen>
+      {already ? <T center>You’ve already accepted this one.</T> : <Button title="Not now" kind="ghost" onPress={goBack} />}
+      <T v="small" center style={{ marginTop: space.md }}>It stays on this phone. {d.from ?? 'Your friend'} won’t see your progress unless you share it.</T>
+    </SlabScreen>
   );
 }

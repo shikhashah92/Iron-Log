@@ -344,18 +344,6 @@ export function recentExIds(v: View): string[] {
   for (const e of v.entries) if (e.sets.length && (last.get(e.exerciseId) ?? '') < e.date) last.set(e.exerciseId, e.date);
   return [...last.keys()].sort((a, b) => (last.get(b)! < last.get(a)! ? -1 : 1));
 }
-export function weekStats(v: View, date: string) {
-  const since = addDays(date, -6);
-  const workouts = new Set<string>();
-  let sets = 0, volume = 0;
-  for (const e of v.entries) {
-    if (e.date < since || e.date > date || e.workoutId === v.active?.id) continue; // finished workouts only, like totals()
-    workouts.add(e.workoutId);
-    sets += e.sets.length;
-    volume += volumeOf(e, getEx(v, e.exerciseId), v.bodyweight);
-  }
-  return { sessions: workouts.size, sets, volume };
-}
 // ---- personal bests ----
 export type RecordKind = 'weight' | 'e1rm' | 'volume' | 'reps' | 'distance' | 'hold';
 export interface PersonalBest { exerciseId: string; kind: RecordKind; value: number }
@@ -420,6 +408,8 @@ export const weekly = (v: View, date: string, weeks = 12) => Array.from({ length
   const start = addDays(weekStart(date), -7 * (weeks - 1 - i));
   return { start, ...totals(v, start, addDays(start, 6)) };
 });
+/** This week so far (from Monday, like the weekly goal) and the same days of last week. */
+export const weekVsLast = (v: View, date: string) => ({ now: totals(v, weekStart(date), date), before: totals(v, addDays(weekStart(date), -7), addDays(date, -7)) });
 /** Weeks in a row with at least one workout. This week counts once you've trained; until then it doesn't break the run. */
 export function weekStreak(v: View, date: string) {
   const weeks = new Set(v.workouts.filter((w) => !w.active && w.date <= date).map((w) => weekStart(w.date)));
@@ -433,14 +423,20 @@ export function weekStreak(v: View, date: string) {
 /** The plan a template belongs to, and which one comes after it. */
 export const planFor = (templateId?: string): Plan | undefined => PLANS.find((p) => !!templateId && p.templates.includes(templateId));
 export const nextInPlan = (p: Plan, templateId?: string) => p.templates[(p.templates.indexOf(templateId ?? '') + 1) % p.templates.length];
+/** The plan you're following: the one your latest plan workout in the last 3 weeks belongs to, and what comes next in it. */
+export function following(v: View, date: string): { plan: Plan; next: string } | undefined {
+  const last = v.workouts.find((w) => !w.active && daysAgo(w.date, date) <= 21 && planFor(w.templateId));
+  const plan = planFor(last?.templateId);
+  return plan && { plan, next: nextInPlan(plan, last!.templateId) };
+}
 /**
  * What to do today: the next workout of a plan you've been following (in the last 3 weeks), else a template for the
  * muscle group you've trained least in the last 2 weeks, else (just starting) the full-body one.
  */
 export function upNext(v: View, date: string): { templateId: string; reason: string } {
   const recent = v.workouts.filter((w) => !w.active && daysAgo(w.date, date) <= 21);
-  const inPlan = recent.find((w) => planFor(w.templateId));
-  if (inPlan) { const p = planFor(inPlan.templateId)!; return { templateId: nextInPlan(p, inPlan.templateId), reason: `Next in ${p.name}` }; }
+  const f = following(v, date);
+  if (f) return { templateId: f.next, reason: `Next in ${f.plan.name}` };
   if (recent.length >= 2) {
     const g = groupSets(v, addDays(date, -13), date).sort((a, b) => a.sets - b.sets)[0];
     return { templateId: `starter-${g.group.toLowerCase()}`, reason: g.sets ? `${g.group}: your least-trained muscles in the last 2 weeks` : `No ${g.group.toLowerCase()} work in the last 2 weeks` };
