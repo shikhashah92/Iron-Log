@@ -107,7 +107,7 @@ function Live() {
 
 /**
  * The dock, in thumb reach: the set to do next, with − / + for its weight and reps and one big button to log it. No
- * keyboard needed for "same as planned" or "2.5 kg more". After a set it is the rest timer, large enough to read from
+ * keyboard needed for "same as planned" or "a bit more" (0.5 kg a tap, so any plate or dumbbell can be reached). After a set it is the rest timer, large enough to read from
  * a bench; when every set is ticked it is Finish.
  */
 function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
@@ -181,7 +181,7 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
     );
   } else if (at && set && ex) {
     const timed = isTimed(ex) || ex.kind === 'yoga';
-    const byW = ex.weightType === 'dumbbell' ? (u === 'lb' ? 5 : 2) : v.profile.progression?.step ?? defaultStep(u);
+    const byW = u === 'kg' ? 0.5 : ex.weightType === 'dumbbell' ? 5 : v.profile.progression?.step ?? defaultStep(u);
     body = (
       <View style={{ gap: space.md }}>
         <T v="label" numberOfLines={1} color={c.slabMuted}>{what}</T>
