@@ -10,6 +10,8 @@ export const RELEASES: Release[] = [
     { kind: 'new', icon: 'barbell-outline', title: 'Log a set with one thumb', text: 'Your next set waits at the bottom of the screen: − and + to adjust it, one big button to log it. Then it turns into a rest timer you can read from the bench.' },
     { kind: 'new', icon: 'home-outline', title: 'Home, rebuilt around today', text: 'Your next workout is the headline, one tap to start. Mid-workout, it’s your clock. Below it, your week and how it compares with the same days last week.' },
     { kind: 'new', icon: 'ribbon-outline', title: 'A proper finish', text: 'Your numbers, new personal bests and your week, all on one screen.' },
+    { kind: 'new', icon: 'add-circle-outline', title: '23 more exercises', text: 'Pull-ups, chin-ups, dips, hack squat, sumo and trap bar deadlifts, Arnold press, kettlebell swings and more, each with a drawing and how to do it.' },
+    { kind: 'better', icon: 'search-outline', title: 'Search the way you say it', text: 'Type RDL, OHP, DB bench or “pull up” and the right exercise comes up.' },
     { kind: 'better', icon: 'play-outline', title: 'Start any template in one tap', text: 'Tap play on Train. Plans fold away, and the one you’re following comes first.' },
     { kind: 'better', icon: 'stats-chart-outline', title: 'History as a scoreboard', text: 'Your week and month against the last one, bars against your goal, and a small chart for every lift.' },
     { kind: 'better', icon: 'scale-outline', title: 'Your weight, front and centre', text: 'Me opens on your weight trend and how far you are from your target, with a bigger chart.' },

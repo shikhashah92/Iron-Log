@@ -33,6 +33,8 @@ export interface Exercise {
   kind?: 'cardio' | 'activity' | 'yoga'; met?: [number, number, number]; art?: false;
   /** Strength: the muscles it works, main ones and helpers (a helper counts half a set). Unset: guessed from the name. */
   muscles?: Muscles;
+  /** Built-in: other names it's searched by, comma-separated ("RDL, stiff-leg deadlift"). */
+  aliases?: string;
   /** Yoga: how a set is logged. w = rounds, r = seconds, the hold per round ('hold') or the total ('rounds', 'time'). */
   yoga?: YogaLog;
 }
@@ -268,8 +270,9 @@ export function fallbackName(id: string): string {
   const words = id.replace(/[-_]+/g, ' ').trim();
   return words ? words[0].toUpperCase() + words.slice(1) : 'Exercise';
 }
-/** Search by name or equipment; `q` is already lower-cased and trimmed. */
-export const matches = (e: Exercise, q: string) => !q || e.name.toLowerCase().includes(q) || e.equip.toLowerCase().includes(q);
+const plain = (s: string) => s.toLowerCase().replace(/['’]/g, '').replace(/[-/\s]+/g, ' ').trim();
+/** Search by name, equipment or alias; case, apostrophes and "pull up" / "pull-up" don't matter. */
+export const matches = (e: Exercise, q: string) => [e.name, e.equip, e.aliases ?? ''].some((s) => plain(s).includes(plain(q)));
 export const isCustom = (v: View, id: string) => v.exercises.some((e) => e.id === id);
 export const isFav = (v: View, id: string) => v.favorites.some((f) => f.exerciseId === id);
 

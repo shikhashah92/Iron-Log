@@ -1392,6 +1392,468 @@ const STRENGTH: readonly Exercise[] = [
    "Pulling with the arms only; think elbows down.",
    "Letting the stack crash at the top."
   ]
+ },
+ {
+  "id": "pull-up-strict",
+  "name": "Pull-Up",
+  "group": "Back",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Hang from the bar with palms facing away, hands a little wider than the shoulders.",
+   "Ribs down, legs still, shoulders pulled away from the ears."
+  ],
+  "exec": [
+   "Drive the elbows down toward your ribs until the chin clears the bar.",
+   "Lower all the way to straight arms under control."
+  ],
+  "avoid": [
+   "Kicking or swinging to get up.",
+   "Stopping short of straight arms at the bottom.",
+   "Craning the neck to reach the bar."
+  ]
+ },
+ {
+  "id": "chin-up",
+  "name": "Chin-Up",
+  "group": "Back",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Hang from the bar with palms facing you, hands about shoulder width.",
+   "Brace the abs and set the shoulders down."
+  ],
+  "exec": [
+   "Pull the elbows down and in until the chin clears the bar.",
+   "Lower slowly to straight arms."
+  ],
+  "avoid": [
+   "Swinging the legs for momentum.",
+   "Shrugging up at the top.",
+   "Dropping fast into the bottom."
+  ]
+ },
+ {
+  "id": "inverted-row",
+  "name": "Inverted Row",
+  "group": "Back",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Set a bar at about waist height and hang under it, hands just outside the shoulders.",
+   "Heels on the floor, body in one straight line."
+  ],
+  "exec": [
+   "Pull the chest to the bar, squeezing the shoulder blades together.",
+   "Lower until the arms are straight. Bend the knees or raise the bar to make it easier."
+  ],
+  "avoid": [
+   "Letting the hips sag.",
+   "Reaching for the bar with the chin instead of the chest.",
+   "Shrugging toward the ears."
+  ]
+ },
+ {
+  "id": "dips",
+  "name": "Parallel Bar Dips",
+  "group": "Chest",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Support yourself on straight arms, shoulders down, legs crossed behind you.",
+   "Lean the chest slightly forward; stay more upright to shift work to the triceps."
+  ],
+  "exec": [
+   "Bend the elbows and lower until the upper arms are about parallel to the floor.",
+   "Press back up to straight arms without swinging."
+  ],
+  "avoid": [
+   "Sinking deeper than your shoulders are comfortable with.",
+   "Flaring the elbows wide.",
+   "Letting the shoulders creep up to the ears."
+  ]
+ },
+ {
+  "id": "decline-barbell-press",
+  "name": "Decline Barbell Press",
+  "group": "Chest",
+  "equip": "Barbell",
+  "weightType": "barbell",
+  "setup": [
+   "Lock your legs under the pads before you lie back; a slight decline is enough.",
+   "Grip just outside shoulder width, shoulder blades pinched. Use a spotter or safety arms."
+  ],
+  "exec": [
+   "Lower the bar under control to the bottom of the chest.",
+   "Press straight up until it is over the shoulders."
+  ],
+  "avoid": [
+   "Bringing the bar down toward the neck.",
+   "Bouncing it off the chest.",
+   "Unracking heavy weight with no one to help."
+  ]
+ },
+ {
+  "id": "sumo-deadlift",
+  "name": "Sumo Deadlift",
+  "group": "Legs",
+  "equip": "Barbell",
+  "weightType": "barbell",
+  "setup": [
+   "Stand wide with the toes turned out, shins close to the bar.",
+   "Grip inside the knees with straight arms; chest up, back flat, hips close to the bar."
+  ],
+  "exec": [
+   "Push the floor apart and stand up, keeping the bar against the legs.",
+   "Finish tall with the glutes squeezed, then lower it along the same path."
+  ],
+  "avoid": [
+   "Knees caving in.",
+   "Hips shooting up before the bar moves.",
+   "Rounding the lower back."
+  ]
+ },
+ {
+  "id": "trap-bar-deadlift",
+  "name": "Trap Bar Deadlift",
+  "group": "Legs",
+  "equip": "Trap bar",
+  "weightType": "barbell",
+  "setup": [
+   "Stand in the middle of the bar, feet about hip width.",
+   "Hinge and bend the knees to take the handles; back flat, arms straight, brace."
+  ],
+  "exec": [
+   "Push the floor away until you stand tall.",
+   "Send the hips back and lower the bar under control."
+  ],
+  "avoid": [
+   "Rounding the back to reach the handles.",
+   "Jerking the bar off the floor.",
+   "Leaning back at the top."
+  ]
+ },
+ {
+  "id": "db-rdl",
+  "name": "Dumbbell Romanian Deadlift",
+  "group": "Legs",
+  "equip": "Dumbbell",
+  "weightType": "dumbbell",
+  "setup": [
+   "Stand tall with a dumbbell in each hand in front of the thighs.",
+   "Feet hip width, knees soft, shoulders back."
+  ],
+  "exec": [
+   "Push the hips back and slide the dumbbells down the legs until the hamstrings are stretched.",
+   "Drive the hips forward to stand up."
+  ],
+  "avoid": [
+   "Turning it into a squat by bending the knees more.",
+   "Letting the dumbbells drift away from the legs.",
+   "Rounding the back to go lower."
+  ]
+ },
+ {
+  "id": "good-morning",
+  "name": "Good Morning",
+  "group": "Legs",
+  "equip": "Barbell",
+  "weightType": "barbell",
+  "setup": [
+   "Bar across the upper back as for a squat, feet hip width, knees soft.",
+   "Start light and brace the abs."
+  ],
+  "exec": [
+   "Push the hips straight back until the chest is close to parallel with the floor.",
+   "Drive the hips forward to stand tall."
+  ],
+  "avoid": [
+   "Rounding the back.",
+   "Going lower than your hamstrings allow.",
+   "Adding weight before the hinge feels solid."
+  ]
+ },
+ {
+  "id": "hack-squat",
+  "name": "Hack Squat Machine",
+  "group": "Legs",
+  "equip": "Machine",
+  "weightType": "machine",
+  "setup": [
+   "Back and hips flat on the pad, shoulders under the supports.",
+   "Feet about shoulder width in the middle of the plate; release the safety handles."
+  ],
+  "exec": [
+   "Lower until the thighs are at least parallel to the plate, or as deep as your hips stay on the pad.",
+   "Push through the whole foot to just short of locking the knees."
+  ],
+  "avoid": [
+   "Heels lifting off the plate.",
+   "Hips curling off the pad at the bottom.",
+   "Snapping the knees straight."
+  ]
+ },
+ {
+  "id": "kb-swing",
+  "name": "Kettlebell Swing",
+  "group": "Legs",
+  "equip": "Kettlebell",
+  "weightType": "machine",
+  "setup": [
+   "Kettlebell a step in front of you, feet a little wider than the hips.",
+   "Hinge at the hips, take the handle with both hands, back flat."
+  ],
+  "exec": [
+   "Hike the bell back between the legs, then snap the hips forward so it floats to chest height.",
+   "Let it fall, and hinge only when it reaches your hips."
+  ],
+  "avoid": [
+   "Squatting the bell up instead of hinging.",
+   "Lifting it with the arms.",
+   "Leaning back at the top."
+  ]
+ },
+ {
+  "id": "nordic-curl",
+  "name": "Nordic Hamstring Curl",
+  "group": "Legs",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Kneel on a pad with the ankles locked down by a partner or a support.",
+   "Straight line from knees to head, hands ready in front of you."
+  ],
+  "exec": [
+   "Lower yourself forward as slowly as you can.",
+   "Catch yourself with the hands, then push off lightly and pull back up."
+  ],
+  "avoid": [
+   "Bending at the hips to make it easier.",
+   "Dropping through the bottom half.",
+   "Doing lots of them on day one; they leave you very sore."
+  ]
+ },
+ {
+  "id": "seated-calf-raise",
+  "name": "Seated Calf Raise",
+  "group": "Legs",
+  "equip": "Machine",
+  "weightType": "machine",
+  "setup": [
+   "Balls of the feet on the platform, pads snug just above the knees.",
+   "Release the safety and let the heels sink into a stretch."
+  ],
+  "exec": [
+   "Push up onto the toes as high as you can and hold for a beat.",
+   "Lower slowly back to the full stretch."
+  ],
+  "avoid": [
+   "Bouncing out of the bottom.",
+   "Short half reps.",
+   "Rolling onto the outside of the feet."
+  ]
+ },
+ {
+  "id": "hip-abduction",
+  "name": "Hip Abduction Machine",
+  "group": "Legs",
+  "equip": "Machine",
+  "weightType": "machine",
+  "setup": [
+   "Sit with the pads on the outside of the knees, back against the seat.",
+   "Hold the handles and brace so the hips stay still."
+  ],
+  "exec": [
+   "Push the knees apart as far as you comfortably can and pause.",
+   "Bring them back slowly without letting the stack touch."
+  ],
+  "avoid": [
+   "Throwing the weight open with momentum.",
+   "Rocking the upper body.",
+   "Letting the stack slam shut."
+  ]
+ },
+ {
+  "id": "hip-adduction",
+  "name": "Hip Adduction Machine",
+  "group": "Legs",
+  "equip": "Machine",
+  "weightType": "machine",
+  "setup": [
+   "Sit with the pads on the inside of the knees; start at a width that feels comfortable.",
+   "Back against the seat, hands on the handles."
+  ],
+  "exec": [
+   "Squeeze the knees together and pause.",
+   "Open slowly until you feel a light stretch."
+  ],
+  "avoid": [
+   "Starting too wide and straining the groin.",
+   "Letting the weight pull the legs open.",
+   "Jerking into each rep."
+  ]
+ },
+ {
+  "id": "arnold-press",
+  "name": "Arnold Press",
+  "group": "Shoulders",
+  "equip": "Dumbbell",
+  "weightType": "dumbbell",
+  "setup": [
+   "Dumbbells in front of the shoulders, palms facing you, elbows down.",
+   "Sit or stand tall with the ribs down."
+  ],
+  "exec": [
+   "Open the elbows out and turn the palms forward as you press overhead.",
+   "Reverse the turn on the way down to finish with the palms facing you."
+  ],
+  "avoid": [
+   "Rushing the turn.",
+   "Arching the lower back to press.",
+   "Going so heavy that the range gets short."
+  ]
+ },
+ {
+  "id": "cable-lateral-raise",
+  "name": "Cable Lateral Raise",
+  "group": "Shoulders",
+  "equip": "Cable",
+  "weightType": "cable",
+  "setup": [
+   "Pulley at the lowest setting, handle in the hand furthest from it so the cable crosses your body.",
+   "Stand tall, elbow slightly bent. With two pulleys you can work both arms at once."
+  ],
+  "exec": [
+   "Raise the arm out to the side to shoulder height, leading with the elbow.",
+   "Lower slowly; the cable keeps pulling all the way down."
+  ],
+  "avoid": [
+   "Leaning away to swing the weight up.",
+   "Shrugging toward the ear.",
+   "Bending the elbow more as you tire."
+  ]
+ },
+ {
+  "id": "reverse-pec-deck",
+  "name": "Reverse Pec Deck",
+  "group": "Shoulders",
+  "equip": "Machine",
+  "weightType": "machine",
+  "setup": [
+   "Sit facing the pad with the chest against it.",
+   "Set the seat so the handles are at shoulder height; arms nearly straight."
+  ],
+  "exec": [
+   "Sweep the arms out and back until they are in line with the shoulders.",
+   "Return slowly without letting the stack touch."
+  ],
+  "avoid": [
+   "Bending the elbows and turning it into a row.",
+   "Shrugging the shoulders.",
+   "Pushing off the pad with the chest."
+  ]
+ },
+ {
+  "id": "concentration-curl",
+  "name": "Concentration Curl",
+  "group": "Arms",
+  "equip": "Dumbbell",
+  "weightType": "dumbbell",
+  "setup": [
+   "Sit with the legs apart and rest the back of the upper arm against the inner thigh.",
+   "Let the dumbbell hang with the arm straight."
+  ],
+  "exec": [
+   "Curl it toward the shoulder without moving the upper arm; squeeze.",
+   "Lower all the way down, then switch arms after the set."
+  ],
+  "avoid": [
+   "Swinging the body to start the rep.",
+   "Letting the elbow slide off the thigh.",
+   "Cutting the bottom of the rep short."
+  ]
+ },
+ {
+  "id": "farmer-carry",
+  "name": "Farmer's Carry",
+  "group": "Arms",
+  "equip": "Dumbbell",
+  "weightType": "dumbbell",
+  "metric": "secs",
+  "setup": [
+   "A heavy dumbbell or kettlebell in each hand, picked up with a flat back.",
+   "Stand tall, shoulders back, abs braced."
+  ],
+  "exec": [
+   "Walk with short, steady steps for the set time.",
+   "Put the weights down under control with a hinge."
+  ],
+  "avoid": [
+   "Leaning to one side or slouching.",
+   "Rushing so the weights swing.",
+   "Rounding the back to set them down."
+  ]
+ },
+ {
+  "id": "pallof-press",
+  "name": "Pallof Press",
+  "group": "Core",
+  "equip": "Cable",
+  "weightType": "cable",
+  "setup": [
+   "Pulley or band at chest height; stand side-on and hold the handle at the chest with both hands.",
+   "Step away until it pulls you sideways. Feet shoulder width, abs braced."
+  ],
+  "exec": [
+   "Press the hands straight out and hold for a second or two without turning.",
+   "Bring them back to the chest. Do both sides."
+  ],
+  "avoid": [
+   "Letting the hips or shoulders turn toward the pulley.",
+   "Leaning away from the weight.",
+   "Holding your breath."
+  ]
+ },
+ {
+  "id": "side-plank",
+  "name": "Side Plank",
+  "group": "Core",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "metric": "secs",
+  "setup": [
+   "Lie on your side with the elbow under the shoulder and the feet stacked.",
+   "Put the lower knee down for an easier version."
+  ],
+  "exec": [
+   "Lift the hips until the body is one straight line and hold.",
+   "Keep breathing, then switch sides."
+  ],
+  "avoid": [
+   "Hips sagging toward the floor.",
+   "Rolling the chest forward.",
+   "Sinking into the bottom shoulder."
+  ]
+ },
+ {
+  "id": "hanging-knee-raise",
+  "name": "Hanging Knee Raise",
+  "group": "Core",
+  "equip": "Bodyweight",
+  "weightType": "bodyweight",
+  "setup": [
+   "Hang from a bar with straight arms, shoulders pulled down.",
+   "Legs together and still."
+  ],
+  "exec": [
+   "Bring the knees up toward the chest and curl the hips under at the top.",
+   "Lower slowly until the legs hang straight."
+  ],
+  "avoid": [
+   "Swinging between reps.",
+   "Lifting only the thighs without curling the hips.",
+   "Dropping the legs."
+  ]
  }
 ];
 
@@ -1970,13 +2432,132 @@ const WORKS: Record<string, string> = {
   'ez-skull-crusher': 'triceps', 'bench-dips': 'triceps / chest deltoids',
   plank: 'abs / obliques', 'hanging-leg-raise': 'abs / obliques forearm', 'cable-crunch': 'abs / obliques', 'russian-twist': 'obliques / abs',
   'dead-bug': 'abs', 'ab-wheel': 'abs / obliques upper-back',
+  'pull-up-strict': 'upper-back / biceps forearm',
+  'chin-up': 'upper-back biceps / forearm',
+  'inverted-row': 'upper-back / biceps deltoids',
+  dips: 'chest triceps / deltoids',
+  'decline-barbell-press': 'chest / triceps deltoids',
+  'sumo-deadlift': 'gluteal quadriceps adductors / hamstring lower-back trapezius',
+  'trap-bar-deadlift': 'quadriceps gluteal hamstring / lower-back trapezius forearm',
+  'db-rdl': 'hamstring gluteal / lower-back forearm',
+  'good-morning': 'hamstring gluteal / lower-back',
+  'hack-squat': 'quadriceps / gluteal hamstring adductors',
+  'kb-swing': 'gluteal hamstring / lower-back abs',
+  'nordic-curl': 'hamstring / gluteal calves',
+  'seated-calf-raise': 'calves',
+  'hip-abduction': 'gluteal',
+  'hip-adduction': 'adductors',
+  'arnold-press': 'deltoids / triceps',
+  'cable-lateral-raise': 'deltoids / trapezius',
+  'reverse-pec-deck': 'deltoids / upper-back trapezius',
+  'concentration-curl': 'biceps / forearm',
+  'farmer-carry': 'forearm / trapezius abs',
+  'pallof-press': 'obliques abs',
+  'side-plank': 'obliques / abs gluteal',
+  'hanging-knee-raise': 'abs / obliques forearm',
+};
+/** Other names people search by. Adapted from MoveKit's exercise database (movekit.com), CC BY 4.0; credited in Settings. */
+const ALIASES: Record<string, string> = {
+  'bench-press-bb': 'BB bench press, flat bench press',
+  'incline-barbell-press': 'incline bench press, incline BB press',
+  'incline-db-press': 'incline DB press, incline dumbbell bench press',
+  'flat-db-press': 'DB bench press, flat dumbbell press, flat DB press',
+  'machine-chest-press': 'machine chest press, seated chest press',
+  'pec-deck': 'chest fly machine, butterfly',
+  'cable-fly': 'cable crossover, cable flye',
+  'push-up': 'pushups, press-ups',
+  deadlift: 'BB deadlift',
+  'bb-bent-row': 'BB row, barbell row, bent-over row',
+  't-bar-row': 'landmine row',
+  'lat-pulldown': 'lat pull-down, wide-grip pulldown, cable pulldown',
+  'seated-cable-row': 'seated row, low row',
+  'cable-row-close': 'close-grip seated row, V-bar row',
+  'single-arm-cable-row': 'one-arm cable row',
+  'one-arm-db-row': 'one-arm dumbbell row, DB row, bent-over dumbbell row',
+  'pull-up': 'assisted pullups, assisted pull-ups, Gravitron',
+  'chest-supported-row': 'incline dumbbell row, chest-supported DB row, seal row',
+  'straight-arm-pulldown': 'straight-arm lat pulldown, cable lat pullover',
+  'db-shrug': 'DB shrugs, dumbbell shrugs',
+  'bb-shrug': 'BB shrugs, barbell shrugs',
+  'back-extension': 'hyperextension, hyper extension, Roman chair',
+  'ohp-bb': 'OHP, military press, BB shoulder press, barbell shoulder press',
+  'seated-db-press': 'DB shoulder press, dumbbell overhead press, seated dumbbell press, DB OHP',
+  'machine-shoulder-press': 'shoulder press machine, machine overhead press',
+  'lateral-raise': 'DB lateral raise, side raise, side lateral raise, side delt raise',
+  'db-front-raise': 'DB front raise, front delt raise',
+  'rear-delt-fly': 'rear delt raise, bent-over reverse fly, reverse flye, DB rear delt fly',
+  'face-pull': 'rope face pull, cable face pull',
+  'upright-row': 'straight-bar upright row',
+  'back-squat': 'BB squat, barbell squat',
+  'front-squat': 'BB front squat, barbell front squat',
+  'goblet-squat': 'DB goblet squat, kettlebell goblet squat, KB goblet squat',
+  rdl: 'RDL, barbell RDL, BB Romanian deadlift, stiff-leg deadlift',
+  'leg-press': '45-degree leg press',
+  'bulgarian-split-squat': 'BSS, RFESS, rear-foot-elevated split squat',
+  'walking-lunge': 'walking lunges, DB walking lunge',
+  'reverse-lunge': 'step-back lunge, backward lunge, reverse lunges',
+  'step-up': 'step-ups, box step-up, DB step-up',
+  'leg-extension': 'quad extension, knee extension',
+  'seated-leg-curl': 'seated hamstring curl',
+  'lying-leg-curl': 'lying hamstring curl, prone leg curl',
+  'hip-thrust': 'BB hip thrust, barbell glute thrust',
+  'glute-bridge': 'hip bridge',
+  'calf-raise': 'machine calf raise, calf raises',
+  'bb-curl': 'BB curl, barbell bicep curl, straight-bar curl',
+  'ez-bar-curl': 'EZ curl, EZ-bar bicep curl',
+  'db-biceps-curl': 'DB curl, dumbbell curl, dumbbell bicep curl',
+  'alt-db-curl': 'alternating DB curl, alternate bicep curl',
+  'hammer-curl': 'DB hammer curl, neutral-grip curl',
+  'incline-db-curl': 'incline DB curl, incline bicep curl',
+  'cable-biceps-curl': 'cable curl, cable bicep curl',
+  'preacher-curl': 'EZ-bar preacher curl, Scott curl',
+  'triceps-pushdown': 'cable tricep pushdown, bar pushdown, press-down',
+  'rope-pushdown': 'rope tricep pushdown, cable rope pushdown',
+  'overhead-triceps-ext': 'overhead tricep extension, rope overhead extension, French press',
+  'close-grip-bench': 'CGBP, close-grip barbell press',
+  'ez-skull-crusher': 'skullcrushers, lying triceps extension, lying tricep extension',
+  'bench-dips': 'tricep dips, triceps dips',
+  plank: 'forearm plank, front plank',
+  'hanging-leg-raise': 'straight-leg hanging raise, HLR',
+  'cable-crunch': 'kneeling cable crunch, rope crunch',
+  'russian-twist': 'seated oblique twist',
+  'dead-bug': 'deadbugs',
+  'ab-wheel': 'ab roller, ab rollout',
+  'smith-squat': 'Smith squat',
+  'smith-hip-thrust': 'Smith hip thrust',
+  'db-pullover': 'DB pullover',
+  'kb-lateral-raise': 'KB lateral raise, kettlebell side raise',
+  'underhand-pulldown': 'reverse-grip lat pulldown, supinated pulldown, close-grip pulldown',
+  'pull-up-strict': 'pullups, pull-ups, overhand pull-up',
+  'chin-up': 'chinups, chin-ups, underhand pull-up',
+  'inverted-row': 'bodyweight row, Australian pull-up',
+  dips: 'chest dips, bar dips, parallel dips, tricep dips, triceps dips',
+  'decline-barbell-press': 'decline bench press, decline BB press',
+  'sumo-deadlift': 'sumo DL, barbell sumo deadlift',
+  'trap-bar-deadlift': 'hex bar deadlift, trap bar DL',
+  'db-rdl': 'DB RDL, dumbbell RDL, DB Romanian deadlift',
+  'good-morning': 'good mornings, barbell good morning',
+  'hack-squat': 'machine hack squat, sled hack squat',
+  'kb-swing': 'KB swing, Russian swing',
+  'nordic-curl': 'Nordic curl, Nordics, Russian leg curl',
+  'seated-calf-raise': 'calf raises, soleus raise',
+  'hip-abduction': 'abductor machine, hip abductor, outer thigh machine',
+  'hip-adduction': 'adductor machine, hip adductor, inner thigh machine',
+  'arnold-press': 'DB Arnold press, dumbbell Arnold press',
+  'cable-lateral-raise': 'cable side raise, cable side lateral',
+  'reverse-pec-deck': 'rear delt machine, reverse fly machine, rear delt fly machine',
+  'concentration-curl': 'DB concentration curl, seated concentration curl',
+  'farmer-carry': "farmer's walk, farmers walk, loaded carry",
+  'pallof-press': 'anti-rotation press, cable Pallof press',
+  'side-plank': 'forearm side plank, side bridge',
+  'hanging-knee-raise': 'knee raises, hanging knee tuck',
 };
 const works = (w: string): Muscles => {
   const [main, help = ''] = w.split(' / ');
   return { main: main.split(' ') as Muscle[], help: (help ? help.split(' ') : []) as Muscle[] };
 };
 
-export const BUILT_IN: readonly Exercise[] = [...STRENGTH.map((e) => (WORKS[e.id] ? { ...e, muscles: works(WORKS[e.id]) } : e)), ...ACTIVITIES, ...YOGA];
+export const BUILT_IN: readonly Exercise[] = [...STRENGTH.map((e) => ({ ...e, muscles: works(WORKS[e.id]), aliases: ALIASES[e.id] })), ...ACTIVITIES, ...YOGA];
 
 /**
  * Ready-made templates (built in like the library, never stored). Editing or renaming one saves your own copy under

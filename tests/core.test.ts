@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import {
   ACTIVITY_GROUPS, addDays, fmtDur, addExercises, addProfile, ageOn, addSetTo, clock, pace, parseClock, setTime, topLoad, delProfile, delSetFrom, differsFromTemplate, estOneRM, finishWorkout, fmtSet, getEx, moveExercise,
   delWeighIn, duration, stopwatch, longDate, needsBackupNudge, newLog, planSets, putSetBack, repeatWorkout, prOf, putExercise, putProfile, putTemplate, putWeighIn, putWorkout, removeExercise, replaceExercise, swapAlt, setKind, setLabels,
-  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, following, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekVsLast, workoutStats, onlineBackupDue, backupFailing, newsDue, nextBackupError, seeNews, type Log, type Workout,
+  exercisesFor, setValue, setTimes, logPastWorkout, emptySets, dropEmptySets, startWorkout, templateFrom, recordsOf, recordLabel, isForgotten, setNote, lastNote, supersetWithNext, leaveSuperset, restsAfter, warmupsFor, addWarmups, platesFor, setRpe, weekRecap, upNext, following, backupDue, totals, weekly, weekStart, weekStreak, groupSets, fromName, guessMuscles, matches, MUSCLES, muscleSets, musclesOf, toggleDone, toggleFav, elapsed, togglePause, viewOf, volumeOf, weekVsLast, workoutStats, onlineBackupDue, backupFailing, newsDue, nextBackupError, seeNews, type Log, type Workout,
 } from '../src/model.ts';
 import { csvCell, parseBackup, serialize, toBackupJSON, toCSV } from '../src/backup.ts';
 import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from '../src/crypto.ts';
@@ -936,6 +936,15 @@ test('muscles: every built-in lift is tagged, and its first main muscle is in it
     for (const k of [...e.muscles!.main, ...e.muscles!.help]) assert.ok(Object.hasOwn(MUSCLES, k), `${e.id}: ${k}`);
   }
   assert.equal(musclesOf(getEx(viewOf(newLog('A', 1)), 'run')), undefined); // cardio has none
+});
+
+test('exercise search: gym names, hyphens and apostrophes', () => {
+  const find = (q: string) => BUILT_IN.filter((e) => matches(e, q)).map((e) => e.id);
+  for (const [q, id] of [['rdl', 'rdl'], ['OHP', 'ohp-bb'], ['db bench', 'flat-db-press'], ['pull up', 'pull-up-strict'], ['chinups', 'chin-up'], ['farmer’s walk', 'farmer-carry'], ['hex bar', 'trap-bar-deadlift'], ['pec deck / machine', 'pec-deck']])
+    assert.ok(find(q).includes(id), `${q} → ${id}`);
+  assert.equal(find('').length, BUILT_IN.length);
+  assert.deepEqual(find('zzz'), []);
+  for (const e of BUILT_IN.filter((x) => !x.kind)) assert.ok(e.aliases, `${e.id} aliases`);
 });
 
 test('muscles: guessed from a custom or Strong name, the first guess that fits the exercise’s group', () => {

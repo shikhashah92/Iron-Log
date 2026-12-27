@@ -63,7 +63,8 @@ Once everyone has moved, delete `public/legacy/` and the Firebase project (`iron
 - `src/calories.ts`: calorie estimates (MET × kg × hours, Compendium of Physical Activities)
 - `src/yoga.ts`: yoga asanas and pranayama (rounds × hold, or time), with how-to steps
 - `public/reminders/`: the weigh-in reminders as calendar files (iPhone opens these straight into Calendar)
-- `src/exercises.ts`: the built-in library (65 exercises)
+- `src/exercises.ts`: the built-in library (93 lifts, plus cardio and activities). Search aliases are adapted from
+  [MoveKit](https://github.com/movekit-dev/exercise-database), **CC BY 4.0** (credit in Settings)
 - `public/illustrations/`: 3-frame drawings for each built-in exercise, from
   [Workout Guide](https://github.com/bryllim/workout-guide) / Everkinetic, **CC BY-SA 4.0** (credit in `LICENSE.md` there
   and in Settings). Re-import with `node scripts/import-illustrations.mjs <workout-guide checkout>`.

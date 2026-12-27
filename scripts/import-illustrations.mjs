@@ -17,6 +17,9 @@ const SLUG = {
   'cable-biceps-curl': 'cable-curl', 'triceps-pushdown': 'tricep-pushdown', 'rope-pushdown': 'rope-tricep-pushdown',
   'overhead-triceps-ext': 'overhead-tricep-extension', 'close-grip-bench': 'close-grip-bench-press',
   'ez-skull-crusher': 'skull-crusher', 'bench-dips': 'bench-dip',
+  'pull-up-strict': 'pull-up', 'dips': 'chest-dip', 'decline-barbell-press': 'decline-bench-press', 'db-rdl': 'dumbbell-romanian-deadlift',
+  'kb-swing': 'kettlebell-swing', 'nordic-curl': 'nordic-hamstring-curl', 'hip-abduction': 'hip-abduction-machine',
+  'hip-adduction': 'hip-adduction-machine', 'pallof-press': 'cable-pallof-hold', 'side-plank': 'side-plank#1',
   // activities (the rest have no drawing: `art: false`)
   'run': 'running', 'treadmill': 'running', 'walk': 'walking', 'treadmill-walk': 'treadmill-incline-walk', 'hike': 'hiking', 'cycle': 'cycling', 'indoor-cycle': 'cycling', 'row-erg': 'rowing', 'elliptical': 'elliptical', 'stair-climber': 'stair-climber', 'jump-rope': 'jump-rope', 'yin-yoga': 'childs-pose', 'stretching': 'worlds-greatest-stretch', 'hiit': 'burpee', 'circuit': 'jumping-jack', 'wod': 'kettlebell-swing', 'spin': 'cycling',
   // yoga: the closest pose in the set (the rest have `art: false`); flows keep all three frames

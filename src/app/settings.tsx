@@ -171,7 +171,7 @@ export default function Settings() {
       <T v="small" center>Uplift {Constants.expoConfig?.version ?? ''} · {cloud ? 'Online backup on' : 'No account'} · No ads, no tracking</T>
       <Gap h={space.sm} />
       <T v="small" center style={{ fontSize: 12, lineHeight: 18 }}>
-        Exercise illustrations from Workout Guide by Bryl Lim, based on Everkinetic, used under CC BY-SA 4.0.
+        Exercise illustrations from Workout Guide by Bryl Lim, based on Everkinetic, used under CC BY-SA 4.0. Some exercise names you can search by are adapted from MoveKit (movekit.com), CC BY 4.0.
       </T>
       {backup.modal}
     </Screen>
