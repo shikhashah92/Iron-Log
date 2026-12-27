@@ -778,7 +778,7 @@ export function warmupsFor(ex: Exercise, top: number, u: WeightUnit = 'kg'): Set
 /** Put warm-up sets in front of exercise i's sets, planned (you tick each one). Any earlier warm-ups are replaced. */
 export const addWarmups = (w: Workout, i: number, sets: SetRow[]): Workout =>
   mapEx(w, i, (e) => ({ ...e, sets: [...sets.map((s) => ({ ...s, done: false as const, typed: true as const })), ...e.sets.filter((s) => s.kind !== 'W')] }));
-export const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] } as const;
+export const PLATES = { kg: [20, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] } as const;
 /** The usual Olympic bar. */
 export const BAR = { kg: 20, lb: 45 } as const;
 /** Plates for each side of the bar, heaviest first; `left`: what they can't make up (an odd total). */

@@ -18,6 +18,8 @@ export const RELEASES: Release[] = [
     { kind: 'better', icon: 'share-social-outline', title: 'A month worth sharing', text: 'Wrapped and the pictures you share have bigger numbers, with your bests up front.' },
     { kind: 'better', icon: 'arrow-up-circle-outline', title: 'Menus open at the bottom', text: 'Menus and confirmations slide up to where your thumb already is. Tap outside a menu to close it.' },
     { kind: 'better', icon: 'contract-outline', title: 'Top cards: calm or bold', text: 'You told us the cards at the top were too big and loud, so they’re smaller and lighter now. Liked them big? Pick Bold in Settings, under Top cards.' },
+    { kind: 'better', icon: 'barbell-outline', title: 'Half-kilo steps', text: 'While you log a set, − and + now move the weight by 0.5 kg, so you can land on any plate or dumbbell. For a big jump, type it in the row above.' },
+    { kind: 'better', icon: 'disc-outline', title: 'Simpler plates', text: 'The plate calculator now uses 20, 10, 5, 2.5 and 1.25 kg plates, so it no longer asks for 25s or 15s.' },
     { kind: 'fixed', icon: 'calendar-outline', title: 'One meaning of “this week”', text: 'The weekly goal and the numbers on Home now both count from Monday, so they always agree.' },
   ] },
   { date: '2026-12-26', title: 'A bolder Uplift, step one', changes: [

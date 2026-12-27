@@ -731,7 +731,7 @@ test('workout tools: notes, supersets, warm-ups, plates, RPE, and they all survi
   assert.equal(w.exercises[0].sets.filter((s) => s.kind === 'W').length, 4);
   assert.equal(w.exercises[0].sets[0].done, false);
   assert.deepEqual(warmupsFor(getEx(viewOf(l), 'pull-up'), 20), [], 'none for bodyweight');
-  assert.deepEqual(platesFor(100), { side: [25, 15], left: 0 });
+  assert.deepEqual(platesFor(100), { side: [20, 20], left: 0 });
   assert.deepEqual(platesFor(61), { side: [20], left: 1 }, 'an odd kilo can’t be made');
   w = setRpe(setValue(w, 0, 4, 'r', '5'), 0, 4, 8.5);
   assert.equal(w.exercises[0].sets[4].rpe, 8.5);
