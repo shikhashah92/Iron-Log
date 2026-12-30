@@ -2,15 +2,14 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { elapsed, fmtSet, getEx, inUnit, isTimed, num, setLabels, setTimes, setValue, stopwatch, togglePause, type Workout } from '../model';
+import { elapsed, getEx, setLabels, setTimes, stopwatch, togglePause, type Workout } from '../model';
 import { DateTimeField } from '../DateField';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLog, useTheme } from '../store';
-import { defaultStep } from '../fun';
 import { adjustRest, stopRest, useNow, useRest, useRestLabel, useRestTotal } from '../timer';
 import { ask, menu } from '../io';
 import { goBack } from '../components';
-import { currentSet, saveTyping, useEditWorkout, useTick, useWorkoutFlow, WorkoutEditor } from '../workout';
+import { currentSet, useEditWorkout, useWorkoutFlow, WorkoutEditor } from '../workout';
 import { Button, Gap, IconButton, MAX_WIDTH, Screen, T } from '../ui';
 import { caps, space } from '../theme';
 
@@ -30,6 +29,7 @@ function Live() {
   const edit = useEditWorkout(w.id);
   const { c } = useTheme();
   const [editStart, setEditStart] = useState(false);
+  const resting = useRest() !== null;
   const sets = w.exercises.flatMap((e) => e.sets);
   const total = sets.length, done = sets.filter((x) => x.done !== false).length, allDone = total > 0 && done === total;
 
@@ -62,7 +62,7 @@ function Live() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Screen edges={['top']}>
+      <Screen edges={resting ? ['top'] : ['top', 'bottom']}>
         <View style={{ flexDirection: 'row', alignItems: 'center', marginLeft: -space.md, marginRight: -space.sm, paddingTop: space.xs }}>
           <IconButton icon="chevron-down" label="Minimise workout" onPress={goBack} />
           <Pressable accessibilityRole="button" accessibilityLabel={`${w.name}. Rename`} onPress={rename} style={{ flexShrink: 1, minHeight: 44, justifyContent: 'center' }}>
@@ -97,73 +97,33 @@ function Live() {
         <WorkoutEditor workout={w} live />
         <Gap h={space.md} />
         <Button title="Add exercises" icon="add" kind="secondary" onPress={() => router.push({ pathname: '/picker', params: { workout: w.id } })} />
-        {w.exercises.length > 0 && !allDone && <><Gap h={space.sm} /><Button title="Finish early" kind="ghost" onPress={finish} /></>}
+        {w.exercises.length > 0 && <><Gap h={space.sm} /><Button title={allDone ? 'Finish' : 'Finish early'} kind={allDone ? 'primary' : 'ghost'} onPress={finish} /></>}
         <Gap />
       </Screen>
-      <Dock w={w} onFinish={finish} />
+      <RestTimer w={w} />
     </View>
   );
 }
 
-/**
- * The dock, in thumb reach: the set to do next, with − / + for its weight and reps and one big button to log it. No
- * keyboard needed for "same as planned" or "a bit more" (0.5 kg a tap, so any plate or dumbbell can be reached). After a set it is the rest timer, large enough to read from
- * a bench; when every set is ticked it is Finish.
- */
-function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
+/** The rest countdown (or a timed hold's), large enough to read from a bench. Only there while it runs. */
+function RestTimer({ w }: { w: Workout }) {
   const { v } = useLog();
   const { c } = useTheme();
-  const edit = useEditWorkout(w.id);
-  const tick = useTick(w);
   const rest = useRest(), restLabel = useRestLabel(), restTotal = useRestTotal();
+  if (rest === null) return null;
   const at = currentSet(w);
   const e = at ? w.exercises[at.i] : undefined, set = at && e ? e.sets[at.j] : undefined, ex = e ? getEx(v, e.exerciseId) : undefined;
-  const u = v.unit;
   const what = at && e && set && ex ? `${set.kind === 'W' ? 'Warm-up' : set.kind === 'D' ? 'Drop set' : `Set ${setLabels(e.sets)[at.j]} of ${e.sets.filter((x) => !x.kind).length}`} · ${ex.name}` : '';
-  const big = (title: string, onPress: () => void, icon: keyof typeof Ionicons.glyphMap) => (
-    <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress}
-      style={({ pressed }) => ({ height: 60, borderRadius: 14, backgroundColor: c.brand, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
-      <T style={{ ...caps, fontSize: 17, fontWeight: '900', letterSpacing: 0.6 }} color={c.onAccent}>{title}</T>
-      <Ionicons name={icon} size={20} color={c.onAccent} />
-    </Pressable>
-  );
   const small = (title: string, onPress: () => void, a11y: string, flex?: number) => (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress}
       style={({ pressed }) => ({ flex, minWidth: 64, height: 52, borderRadius: 12, backgroundColor: flex ? 'transparent' : c.slabSoft, borderWidth: flex ? 2 : 0, borderColor: c.onSlab, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
       <T style={{ ...caps, fontSize: 15, letterSpacing: 0.6 }} color={c.onSlab}>{title}</T>
     </Pressable>
   );
-  /** − value + : `by` is added to the set's weight or reps and saved at once. */
-  const stepper = (field: 'w' | 'r', value: number, by: number, unit: string, flex: number, minus = false) => {
-    const bump = (d: number) => {
-      saveTyping();
-      const next = Math.round((value + d) * 100) / 100;
-      edit((x) => setValue(x, at!.i, at!.j, field, String(minus ? next : Math.max(0, next)), minus, u));
-    };
-    const btn = (d: number) => (
-      <Pressable accessibilityRole="button" accessibilityLabel={`${d < 0 ? 'Less' : 'More'} ${unit}: ${num(Math.abs(d))}`} onPress={() => bump(d)}
-        style={({ pressed }) => ({ width: 44, height: 60, borderRadius: 12, backgroundColor: c.slabSoft, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-        <Ionicons name={d < 0 ? 'remove' : 'add'} size={26} color={c.onSlab} />
-      </Pressable>
-    );
-    return (
-      <View style={{ flex, flexDirection: 'row', alignItems: 'center' }}>
-        {btn(-by)}
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          {/* Smaller when it's long (102.5 kg, 100 reps), so it still fits a narrow phone. */}
-          <T numberOfLines={1} style={{ fontSize: num(value).length > (field === 'w' ? 4 : 2) ? 24 : 32, lineHeight: 34, fontWeight: '900', letterSpacing: -1.2 }} color={c.onSlab}>{num(value)}</T>
-          <T v="label" style={{ fontSize: 11 }} color={c.slabMuted}>{unit}</T>
-        </View>
-        {btn(by)}
-      </View>
-    );
-  };
-
-  let body;
-  if (rest !== null) {
-    const secs = Math.max(0, rest), resting = restLabel === 'Rest'; // or a timed hold is counting
-    body = (
-      <View accessibilityRole="timer" accessibilityLiveRegion="polite" style={{ gap: space.sm }}>
+  const secs = Math.max(0, rest), resting = restLabel === 'Rest'; // or a timed hold is counting
+  return (
+    <SafeAreaView edges={['bottom']} style={{ backgroundColor: c.slab, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
+      <View accessibilityRole="timer" accessibilityLiveRegion="polite" style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: space.lg, gap: space.sm }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
           <T v="label" style={{ flexShrink: 0 }} color={c.brand}>{rest > 0 ? restLabel : 'Go'}</T>
           {what && resting ? <T v="label" numberOfLines={1} style={{ flexShrink: 1 }} color={c.slabMuted}>Next · {what}</T> : null}
@@ -178,36 +138,6 @@ function Dock({ w, onFinish }: { w: Workout; onFinish: () => void }) {
           {small(rest <= 0 ? 'Done' : resting ? 'Skip rest' : 'Stop', stopRest, 'Stop rest timer', 1)}
         </View>
       </View>
-    );
-  } else if (at && set && ex) {
-    const timed = isTimed(ex) || ex.kind === 'yoga';
-    const byW = u === 'kg' ? 0.5 : ex.weightType === 'dumbbell' ? 5 : v.profile.progression?.step ?? defaultStep(u);
-    body = (
-      <View style={{ gap: space.md }}>
-        <T v="label" numberOfLines={1} color={c.slabMuted}>{what}</T>
-        {timed
-          // A run, a class or a hold: its numbers are typed in the row above.
-          ? <T v="title" color={c.onSlab}>{set.r > 0 || set.w > 0 ? fmtSet(set, ex, u) : 'Enter it in the row above'}</T>
-          : (
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
-              {stepper('w', inUnit(set.w, u), byW, ex.weightType === 'bodyweight' ? `+${u}` : u, 1.35, ex.weightType === 'bodyweight')}
-              {stepper('r', set.r, ex.metric === 'secs' ? 5 : 1, ex.metric === 'secs' ? 'secs' : 'reps', 1)}
-            </View>
-          )}
-        {big('Log set', () => { saveTyping(); tick(at.i, at.j); }, 'checkmark')}
-      </View>
-    );
-  } else if (w.exercises.length) {
-    body = (
-      <View style={{ gap: space.md }}>
-        <T v="label" color={c.brand}>Every set done</T>
-        {big('Finish', onFinish, 'flag')}
-      </View>
-    );
-  } else return null;
-  return (
-    <SafeAreaView edges={['bottom']} style={{ backgroundColor: c.slab, borderTopLeftRadius: 20, borderTopRightRadius: 20 }}>
-      <View style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center', padding: space.lg }}>{body}</View>
     </SafeAreaView>
   );
 }
