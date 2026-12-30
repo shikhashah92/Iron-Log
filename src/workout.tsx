@@ -98,7 +98,7 @@ export function currentSet(w: Workout): { i: number; j: number } | null {
   return { i, j: open[i] };
 }
 
-/** Tick or untick a set, from its row or from the dock. A ticked lifting set starts the rest timer. */
+/** Tick or untick a set, from its row. A ticked lifting set starts the rest timer. */
 export function useTick(workout: Workout) {
   const { v, log } = useLog();
   const edit = useEditWorkout(workout.id);
@@ -120,16 +120,18 @@ export function useTick(workout: Workout) {
 const prevText = (s: SetRow | undefined, ex: ReturnType<typeof getEx>, u: WeightUnit) => (s ? fmtSet(s, ex, u).replace('×', ' × ') : '—');
 
 /**
- * Every exercise of a workout as a table: Set · Previous · kg · Reps · ✓. `live`: sets can be ticked, and only the
- * exercise you are on is open; the ones done and the ones to come are a line each (tap to open).
+ * Every exercise of a workout as a table: Set · Previous · kg · Reps · ✓. `live`: sets can be ticked, and each
+ * finished exercise folds to a line (tap to open).
  */
 export function WorkoutEditor({ workout, live }: { workout: Workout; live: boolean }) {
   const { v } = useLog();
   const { c } = useTheme();
   const edit = useEditWorkout(workout.id);
   const [opened, setOpened] = useState<number[]>([]); // folded exercises tapped open
+  const finished = (e?: Workout['exercises'][number]) => !!e && e.sets.length > 0 && e.sets.every((x) => x.done !== false);
+  // Unfinished again (a set added or unticked): forget it was tapped open, so completing it folds it.
+  if (opened.some((i) => !finished(workout.exercises[i]))) setOpened(opened.filter((i) => finished(workout.exercises[i])));
   const cur = live ? currentSet(workout) : null;
-  const curGroup = cur ? workout.exercises[cur.i].group : undefined;
   // The set just swiped out, for a few seconds. Kept here, not in its table: that folds away if every set left is ticked.
   const [gone, setGone] = useState<{ i: number; exerciseId: string; j: number; set: SetRow; label: string } | null>(null);
   useEffect(() => {
@@ -185,15 +187,14 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
           const pick = await menu(ex.name, opts.map(([label, , destructive]) => ({ label, destructive })));
           if (pick !== null) await opts[pick][1]();
         }
-        // Folded to one line: every set ticked, or not started and not the exercise you're on (nor its superset partner).
-        const allDone = e.sets.length > 0 && e.sets.every((x) => x.done !== false);
-        const waiting = !!cur && i !== cur.i && !(curGroup !== undefined && e.group === curGroup) && e.sets.length > 0 && e.sets.every((x) => x.done === false);
-        if (live && (allDone || waiting) && !opened.includes(i)) {
+        // Folded to one line once every set is ticked. What's still to do stays open.
+        const allDone = finished(e);
+        if (live && allDone && !opened.includes(i)) {
           const work = e.sets.filter((x) => x.kind !== 'W'), same = work.length > 1 && work.every((x) => x.w === work[0].w && x.r === work[0].r);
           return (
-            <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, ${allDone ? 'done' : 'to come'}. Open`} onPress={() => setOpened([...opened, i])}
+            <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, done. Open`} onPress={() => setOpened([...opened, i])}
               style={[st.line, { borderBottomColor: c.border }]}>
-              {allDone ? <View style={{ width: 36, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={24} color={c.accent} /></View> : <ExArt id={e.exerciseId} size={36} />}
+              <View style={{ width: 36, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={24} color={c.accent} /></View>
               <View style={{ flex: 1 }}>
                 <T numberOfLines={1} style={{ fontWeight: '700' }}>{ex.name}</T>
                 <T v="mono" numberOfLines={1} style={{ fontSize: 13 }}>{same ? `${work.length} × ${fmtSet(work[0], ex, v.unit)}` : work.map((x) => fmtSet(x, ex, v.unit)).join('  ')}</T>
@@ -217,6 +218,11 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
               <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
                 <T v="title" numberOfLines={2}>{ex.name}</T>
               </Pressable>
+              {live && allDone && ( // tapped open: fold it again after an edit
+                <Pressable accessibilityRole="button" accessibilityLabel={`Close ${ex.name}`} onPress={() => setOpened(opened.filter((k) => k !== i))} hitSlop={6} style={st.more}>
+                  <Ionicons name="chevron-up" size={20} color={c.text} />
+                </Pressable>
+              )}
               <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name} options`} onPress={actions} hitSlop={6} style={st.more}>
                 <Ionicons name="ellipsis-horizontal" size={20} color={c.text} />
               </Pressable>
@@ -294,7 +300,7 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
   );
 }
 
-/** Save a number still being typed (fields save on blur) before sets change places, or before the dock acts on one. */
+/** Save a number still being typed (fields save on blur) before sets change places, or before an undo. */
 export const saveTyping = () => (document.activeElement as HTMLElement | null)?.blur();
 
 const STILL = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -6,6 +6,10 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2026-12-30', title: 'A simpler workout screen', changes: [
+    { kind: 'better', icon: 'list-outline', title: 'Your whole workout, open', text: 'Exercises still to come are open again. Finished ones still fold away.' },
+    { kind: 'better', icon: 'checkmark-done-outline', title: 'Tick sets in the list', text: 'The Log set panel at the bottom is gone. The rest timer still shows there, and Finish is at the end of your workout.' },
+  ] },
   { date: '2026-12-27', title: 'A whole new Uplift', changes: [
     { kind: 'new', icon: 'barbell-outline', title: 'Log a set with one thumb', text: 'Your next set waits at the bottom of the screen: − and + to adjust it, one big button to log it. Then it turns into a rest timer you can read from the bench.' },
     { kind: 'new', icon: 'home-outline', title: 'Home, rebuilt around today', text: 'Your next workout is the headline, one tap to start. Mid-workout, it’s your clock. Below it, your week and how it compares with the same days last week.' },
