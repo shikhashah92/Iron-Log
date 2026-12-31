@@ -112,7 +112,12 @@ export default function Welcome() {
               {copy ? <>
                 <Head title="Welcome back" rule={false} />
                 <T style={{ marginBottom: space.sm }}>Your Google backup had a copy of your log: {copySummary(copy)}. Photos aren’t in it.</T>
-                <Button title="Bring my log back" icon="refresh" style={{ minHeight: 60 }} onPress={async () => { if (await bringIn({ log: copy.log }, 'Bring your log back?', 'Welcome back')) setPhonePrefs({ safety: true, safetyAsked: true }); }} />
+                <Button title="Bring my log back" icon="refresh" style={{ minHeight: 60 }} onPress={async () => {
+                  setPhonePrefs({ safety: true, safetyAsked: true }); // first: the question would come up as soon as the log is in
+                  let done = false;
+                  try { done = await bringIn({ log: copy.log }, 'Bring your log back?', 'Welcome back'); }
+                  finally { if (!done) setPhonePrefs({ safety: undefined, safetyAsked: undefined }); }
+                }} />
               </> : null}
               <Gap h={space.xl} />
               <Field placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus={!isNative} accessibilityLabel="Your name"

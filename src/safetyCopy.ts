@@ -28,6 +28,7 @@ export const copySummary = (c: Copy) => `${plural(c.log.workouts.length, 'workou
 /** The copy on this phone, if there's one with anything in it. */
 export async function readCopy(): Promise<Copy | null> {
   if (!isNative) return null;
+  await work; // it may be on its way out
   try {
     const text = (await Filesystem.readFile({ path: FILE, directory, encoding: Encoding.UTF8 })).data as string;
     const { log } = parseBackup(text);
@@ -91,7 +92,11 @@ export function useSafetyQuestion(free: boolean) {
   const due = isNative && free && cloud === null && !prefs.safety && !prefs.safetyAsked && !!log?.workouts.some((w) => !w.active) && !log.workouts.some((w) => w.active);
   const latest = useRef(log);
   useEffect(() => { latest.current = log; });
-  useEffect(() => { if (due && latest.current) offerSafetyCopy(latest.current); }, [due]);
+  useEffect(() => {
+    if (!due) return;
+    const t = setTimeout(() => { if (latest.current) offerSafetyCopy(latest.current); }, 800); // after "Backup restored" and the like
+    return () => clearTimeout(t);
+  }, [due]);
 }
 /** A copy that came with a new phone, for Welcome; or one kept from before, for Settings. */
 export function useCopyHere(look = true) {
