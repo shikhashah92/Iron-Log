@@ -2,42 +2,21 @@
 // page itself is paused. The countdown on screen stays src/timer.ts; this mirrors it. On the web nothing here does anything.
 import { useEffect, useState } from 'react';
 import { App } from '@capacitor/app';
+import { registerPlugin } from '@capacitor/core';
 import { LocalNotifications as LN } from '@capacitor/local-notifications';
 import { choose, confirm, notify } from './io';
 import { isNative } from './pwa';
 
-const CHANNEL = 'rest';
 const ASKED = 'uplift.restAlertsAsked';
-const FIRST_ID = 9000;
-/** What's scheduled or showing now. At launch: whatever an earlier run, closed mid-rest, may have left. */
-let ids: number[] = Array.from({ length: 50 }, (_, i) => FIRST_ID + i);
+interface Alert { at: number; title: string; body: string }
+/** android/app/.../Countdown.kt: alarms Android can't put off, which the notifications plugin doesn't offer. */
+const Countdown = registerPlugin<{ set(o: { alerts: Alert[] }): Promise<void> }>('Countdown');
 let work: Promise<unknown> = Promise.resolve();
-/** One change at a time, in order: a quick +15, +15, Skip must end with nothing scheduled. */
-const next = (f: () => Promise<unknown>) => { work = work.then(f).catch((e) => console.warn('Rest alert', e)); };
 
-async function clear() {
-  if (!ids.length) return;
-  const old = ids;
-  ids = [];
-  await LN.cancel({ notifications: old.map((id) => ({ id })) });
-  await LN.removeDeliveredNotificationsById({ ids: old }); // one still showing would make the next arrive silently
-}
-
-/** What will happen, and when: replaces whatever was scheduled. An empty list clears it. */
-export function setRestAlerts(alerts: { at: number; title: string; body: string }[]) {
+/** What will happen, and when: replaces whatever was set. An empty list clears it. In order: +15, +15, Skip must end with nothing set. */
+export function setRestAlerts(alerts: Alert[]) {
   if (!isNative) return;
-  next(async () => {
-    await clear();
-    const due = alerts.filter((a) => a.at > Date.now());
-    if (!due.length || (await LN.checkPermissions()).display !== 'granted') return;
-    // Asking for exact alarms without the permission would throw people into Android's settings mid-set.
-    const exact = (await LN.checkExactNotificationSetting()).exact_alarm === 'granted';
-    await LN.createChannel({ id: CHANNEL, name: 'Rest timer', description: 'When your rest or hold is over', importance: 4, visibility: 1, vibration: true });
-    ids = due.map((_, i) => FIRST_ID + i);
-    await LN.schedule({ notifications: due.map((a, i) => ({
-      id: ids[i], title: a.title, body: a.body, channelId: CHANNEL, autoCancel: true, isExactNotification: exact, schedule: { at: new Date(a.at), allowWhileIdle: true },
-    })) });
-  });
+  work = work.then(() => Countdown.set({ alerts: alerts.filter((a) => a.at > Date.now()) })).catch((e) => console.warn('Rest alert', e));
 }
 
 export type AlertState = 'on' | 'late' | 'off';
@@ -78,12 +57,4 @@ export function useRestAlerts() {
     return () => { sub.then((s) => s.remove()); };
   }, []);
   return { state, turnOn: async () => setState(await turnOnRestAlerts()) };
-}
-/** Tapping an alert opens the workout. */
-export function useRestAlertTap(open: () => void) {
-  useEffect(() => {
-    if (!isNative) return;
-    const sub = LN.addListener('localNotificationActionPerformed', open);
-    return () => { sub.then((s) => s.remove()); };
-  }, [open]);
 }

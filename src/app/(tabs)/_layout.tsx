@@ -8,7 +8,6 @@ import { WorkoutBar } from '../../components';
 import { MAX_WIDTH, T } from '../../ui';
 import { TourOverlay } from '../../tour';
 import { useOpenedAt } from '../../phone';
-import { useRestAlertTap } from '../../restAlerts';
 import { stopRest, useNow, useRest } from '../../timer';
 import { backupDue, elapsed, stopwatch, today, upNext, viewOf, type Workout } from '../../model';
 import { useForgottenWorkout, useWorkoutFlow } from '../../workout';
@@ -48,7 +47,6 @@ export default function TabsLayout() {
   useEffect(() => { if (pending) router.push({ pathname: '/about', params: { first: '1' } }); }, [pending]);
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
-  useRestAlertTap(openLive);
   const { start } = useWorkoutFlow();
   useOpenedAt((screen) => {
     if (pending) return; // setup comes first

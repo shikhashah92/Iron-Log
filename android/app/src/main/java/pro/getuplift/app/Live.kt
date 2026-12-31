@@ -27,6 +27,9 @@ object Live {
     private const val CHANNEL = "workout"
     private const val REST_CHANNEL = "rest" // the one src/restAlerts.ts makes, so it's one switch in Android's settings
 
+    /** Can't be swiped away. Not on Xiaomi: it takes such a notification down when it closes the app. (Live Updates need it.) */
+    private val stays = Build.VERSION.SDK_INT >= 36 || !Build.MANUFACTURER.equals("Xiaomi", true)
+
     private fun plan(c: Context) = Taps.prefs(c).getString(PLAN, null)?.let { JSONObject(it) }
     private fun step(c: Context, plan: JSONObject) = plan.getJSONArray("steps").optJSONObject(Taps.prefs(c).getInt(POS, 0))
     fun restEndsAt(c: Context) = Taps.prefs(c).getLong(REST, 0)
@@ -86,9 +89,7 @@ object Live {
         val step = step(c, plan)
         // Gone first: one that's still showing would make this one arrive silently.
         NotificationManagerCompat.from(c).cancel(ALERT)
-        channels(c)
-        val n = base(c, REST_CHANNEL).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setContentTitle("Rest over")
+        val n = alert(c).setContentTitle("Rest over")
             .setContentText(if (step == null) "All sets done." else "${step.getString("title")}: ${step.getString("text")}")
         if (step != null) {
             buttons(c, n, plan, step, true)
@@ -107,7 +108,7 @@ object Live {
         if (plan == null) return NotificationManagerCompat.from(c).cancel(ONGOING)
         channels(c)
         val step = step(c, plan)
-        val n = base(c, CHANNEL).setOngoing(true).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_WORKOUT)
+        val n = base(c, CHANNEL).setOngoing(stays).setOnlyAlertOnce(true).setCategory(NotificationCompat.CATEGORY_WORKOUT)
             .setSubText(plan.getString("name"))
             .setContentTitle(step?.getString("title") ?: "All sets done")
             .setContentText(step?.let { (if (resting) "Rest, then " else "") + it.getString("text") } ?: "Open Uplift to finish.")
@@ -151,6 +152,12 @@ object Live {
             v.setOnClickPendingIntent(R.id.live_more, Phone.broadcast(c, "more", ""))
         }
         n.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(v)
+    }
+
+    /** One that sounds: a rest or a hold is over. */
+    fun alert(c: Context): NotificationCompat.Builder {
+        channels(c)
+        return base(c, REST_CHANNEL).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
     }
 
     private fun base(c: Context, channel: String) = NotificationCompat.Builder(c, channel)

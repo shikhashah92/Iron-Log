@@ -57,6 +57,7 @@ class PhoneReceiver : BroadcastReceiver() {
             "done" -> Live.done(c, i.data!!.path!!.drop(1))
             "more" -> Live.more(c)
             "restOver" -> Live.restOver(c)
+            "step" -> Countdown.ring(c)
             "remind" -> Reminders.ring(c)
             "still" -> Reminders.still(c)
             "weigh" -> Reminders.weighed(c, i)
@@ -74,9 +75,12 @@ class RestartReceiver : BroadcastReceiver() {
 }
 
 object Phone {
-    /** Each button has its own address, so an old notification's Done still means the set it showed. */
+    /**
+     * Each button has its own address, so an old notification's Done still means the set it showed. In the foreground
+     * queue: in the ordinary one an alarm that rang on time can wait seconds behind other apps' when the phone wakes.
+     */
     fun broadcast(c: Context, what: String, key: String, flags: Int = PendingIntent.FLAG_IMMUTABLE, with: Intent = Intent()): PendingIntent = PendingIntent.getBroadcast(c, 0,
-        with.setClass(c, PhoneReceiver::class.java).setData(Uri.parse("uplift://$what/$key")), PendingIntent.FLAG_UPDATE_CURRENT or flags)
+        with.setClass(c, PhoneReceiver::class.java).addFlags(Intent.FLAG_RECEIVER_FOREGROUND).setData(Uri.parse("uplift://$what/$key")), PendingIntent.FLAG_UPDATE_CURRENT or flags)
 
     /** Open the app at a screen; src/phone.ts reads the address. */
     fun open(c: Context, screen: String): PendingIntent = PendingIntent.getActivity(c, 0,

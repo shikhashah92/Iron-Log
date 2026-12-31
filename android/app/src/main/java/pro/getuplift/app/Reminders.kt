@@ -45,8 +45,11 @@ object Reminders {
     fun schedule(c: Context) = synchronized(Taps) {
         val now = System.currentTimeMillis()
         val next = list(c).firstOrNull { it.getLong("at") > now - 2 * HOUR }
-        Phone.alarm(c, Phone.broadcast(c, "remind", ""), next?.getLong("at") ?: 0)
         val still = Taps.prefs(c).getLong(STILL, 0)
+        val at = next?.getLong("at") ?: 0
+        // Android may allow one ordinary alarm an hour (see Phone.alarm). "Still training?" would use it up, so a reminder
+        // in the hour after goes as an alarm clock. Not always: its icon would then be there day and night.
+        Phone.alarm(c, Phone.broadcast(c, "remind", ""), at, clock = still > 0 && at in still..still + HOUR)
         Phone.alarm(c, Phone.broadcast(c, "still", ""), if (still > now - 2 * HOUR) still else 0)
     }
 

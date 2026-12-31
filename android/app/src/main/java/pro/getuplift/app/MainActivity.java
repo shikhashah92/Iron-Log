@@ -12,6 +12,7 @@ public class MainActivity extends BridgeActivity {
         // Reopened from Recents: the notification or shortcut that first opened it doesn't count again.
         if (savedInstanceState != null || (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) getIntent().setData(null);
         registerPlugin(PhonePlugin.class);
+        registerPlugin(CountdownPlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
     }
