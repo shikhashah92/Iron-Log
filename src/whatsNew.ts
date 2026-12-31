@@ -12,6 +12,7 @@ const ALL: Release[] = [
     { kind: 'new', icon: 'phone-portrait-outline', title: 'Log sets from the lock screen', text: 'Your next set waits there during a workout. Tap Done to log it as shown and start your rest, or +30s for a longer one. Turn it off in Settings.' },
     { kind: 'new', icon: 'notifications-outline', title: 'Reminders that know what you’ve done', text: 'Pick your training days in Settings: no reminder if you’ve already trained. When a weigh-in is due, type it right in the notification. Never more than one a day.' },
     { kind: 'new', icon: 'help-circle-outline', title: 'Still training?', text: 'Left a workout open? Uplift asks after an hour, so it doesn’t run all night.' },
+    { kind: 'new', icon: 'shield-checkmark-outline', title: 'A safety copy, if you want one', text: 'Android can keep a copy of your log in your own Google account, encrypted with your screen lock, so a new phone brings it back. Off until you say yes. Photos aren’t in it.' },
   ] },
   { date: '2026-12-30', title: 'A simpler workout screen', changes: [
     { kind: 'better', icon: 'list-outline', title: 'Your whole workout, open', text: 'Exercises still to come are open again. Finished ones still fold away.' },

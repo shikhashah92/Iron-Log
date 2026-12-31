@@ -2,6 +2,7 @@ package pro.getuplift.app
 
 import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.KeyguardManager
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
@@ -30,6 +31,9 @@ class PhonePlugin : Plugin() {
 
     @PluginMethod
     fun forget(call: PluginCall) { Taps.forget(context, call.getLong("at", 0)!!); call.resolve() }
+
+    @PluginMethod
+    fun secure(call: PluginCall) { call.resolve(JSObject().put("lock", context.getSystemService(KeyguardManager::class.java).isDeviceSecure)) }
 
     @PluginMethod
     fun sync(call: PluginCall) {

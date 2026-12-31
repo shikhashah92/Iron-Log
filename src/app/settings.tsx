@@ -15,6 +15,7 @@ import { Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
 import { goBack } from '../components';
 import { Head } from '../board';
 import { setPhonePrefs, usePhonePrefs } from '../phone';
+import { copySummary, dropSafetyCopy, toggleSafetyCopy, useCopyHere } from '../safetyCopy';
 import { allowNotifications, useRestAlerts } from '../restAlerts';
 import { startTour } from '../tour';
 import { space } from '../theme';
@@ -54,6 +55,7 @@ export default function Settings() {
   const backup = useBackup();
   const alerts = useRestAlerts();
   const phone = usePhonePrefs();
+  const kept = useCopyHere(!phone.safety); // one from before, while it's off
   const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
@@ -67,9 +69,10 @@ export default function Settings() {
     window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Uplift feedback')}&body=${encodeURIComponent(body)}`;
   }
   async function eraseAll() {
-    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.${cloud ? ' It also signs out of online backup; your online backup is kept.' : ''}`, 'Erase', true))) return;
+    if (!(await confirm('Erase all data?', `This clears every profile, exercise and workout on this device (${plural(log.workouts.length, 'workout')}). A copy stays in Undo history, so you can still go back.${cloud ? ' It also signs out of online backup; your online backup is kept.' : ''}${phone.safety ? ' And it turns off the safety copy in your Google backup and empties it.' : ''}`, 'Erase', true))) return;
     try {
       await erase();
+      await dropSafetyCopy();
     } catch (e) {
       return notify('Nothing was erased', `Could not save the undo copy first (${(e as Error).message}).`);
     }
@@ -105,8 +108,9 @@ export default function Settings() {
     else if (pick === 1) window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Moving my workouts to Uplift')}`;
   }
   const privacy = () => notify('Your data stays on this phone',
-    `Your details, workouts, weigh-ins and photos are saved in ${isNative ? 'this app on this phone' : 'this browser on this device'}. Nothing is uploaded unless you turn on Online backup, and there are no ads, analytics or trackers.\n\n`
-    + 'It only leaves the phone when you choose to: a backup file you save, a CSV you export, an email you send us, or Online backup. Locked backup files are encrypted with your passphrase.\n\n'
+    `Your details, workouts, weigh-ins and photos are saved in ${isNative ? 'this app on this phone' : 'this browser on this device'}. Nothing is uploaded unless you turn on ${isNative ? 'Online backup or the safety copy' : 'Online backup'}, and there are no ads, analytics or trackers.\n\n`
+    + `It only leaves the phone when you choose to: a backup file you save, a CSV you export, an email you send us, ${isNative ? 'Online backup, or the safety copy' : 'or Online backup'}. Locked backup files are encrypted with your passphrase.\n\n`
+    + (isNative ? 'The safety copy is one file with everything except photos. If you turn it on, Android keeps it in your own Google account, encrypted with your screen lock. It never goes to us. Without a screen lock, Android doesn’t send it.\n\n' : '')
     + `Online backup sends everything except photos to our server, tied to your email. It isn’t locked with a passphrase: your sign-in protects it, and you can delete it any time. ${isNative ? 'Uninstalling the app or clearing its storage' : 'Clearing this browser’s site data'} deletes what’s on the phone, so keep a backup.`);
   const name = (t: string) => <T style={{ fontWeight: '600', marginTop: space.lg, marginBottom: space.sm }}>{t}</T>;
 
@@ -143,6 +147,9 @@ export default function Settings() {
       <View>
         {cloudAvailable ? <Row left={icon('cloud-outline')} title="Online backup" right={chevron} onPress={() => router.push('/online-backup')}
           subtitle={cloud ? `On · last backup ${ago(cloud.lastAt).toLowerCase()}` : 'Off · a daily backup tied to your email (no photos)'} /> : null}
+        {isNative ? <Row left={icon('logo-google')} title="Safety copy in your Google backup" right={chevron} onPress={() => toggleSafetyCopy(log)}
+          subtitle={phone.safety ? 'On · made by Android, about daily, without photos' : 'Off · Android can keep a copy in your Google account (no photos)'} /> : null}
+        {kept ? <Row left={icon('refresh-outline')} title="Bring back the safety copy" subtitle={copySummary(kept)} right={chevron} onPress={() => backup.bringIn({ log: kept.log }, 'Bring back the safety copy?', 'Your log is back', 'Before bringing back the safety copy')} /> : null}
         <Row left={icon('shield-checkmark-outline')} title={cloud ? 'Save a backup file' : 'Back up now'} subtitle={cloud ? 'A locked file, encrypted with your passphrase' : `A locked file, encrypted with your passphrase. Last backup: ${ago(s.lastBackupAt)}`} right={chevron} onPress={backup.exportLocked} />
         <Row left={icon('cloud-download-outline')} title="Restore from a backup" subtitle="Replace what’s here with a backup file" right={chevron} onPress={backup.restore} />
         <Row left={icon('time-outline')} title="Undo history" subtitle="Go back to an earlier version (last 10)" right={chevron} onPress={() => router.push('/undo')} />
@@ -151,6 +158,7 @@ export default function Settings() {
       </View>
       <T v="small" style={{ lineHeight: 20, marginTop: space.sm }}>
         {cloud ? `Backed up online once a day as ${cloud.email}. To use another phone, sign in there with the same email.`
+          : phone.safety ? 'Your data lives on this device, and Android keeps a copy without photos in your Google account. To use another phone, set it up with the same Google account, or back up here and restore there.'
           : `Your data lives only on this device${s.backupChoice === 'local' ? ', and you chose not to keep a copy elsewhere' : ''}. To use another phone, back up here and restore there.`}
       </T>
       <Head title="App" />
@@ -176,7 +184,7 @@ export default function Settings() {
       <View>
         <Row left={icon('sparkles-outline')} title="What’s new" subtitle="Every change to Uplift, newest first" right={chevron} onPress={() => router.push('/whats-new')} />
         <Row left={icon('map-outline')} title="App tour" subtitle="A quick walk through each screen" right={chevron} onPress={() => { goBack(); startTour(); }} />
-        <Row left={icon('lock-closed-outline')} title="Privacy" subtitle={cloud ? 'What stays on this phone, and what’s backed up' : 'Everything stays on this phone'} right={chevron} onPress={privacy} />
+        <Row left={icon('lock-closed-outline')} title="Privacy" subtitle={cloud || phone.safety ? 'What stays on this phone, and what’s backed up' : 'Everything stays on this phone'} right={chevron} onPress={privacy} />
         <Row left={icon('mail-outline')} title="Contact support" subtitle={`Questions, bugs or ideas: ${SUPPORT_EMAIL}`} right={chevron} onPress={contact} last />
       </View>
       <Head title="Start over" />

@@ -13,6 +13,7 @@ import { stopRest, useNow, useRest } from '../../timer';
 import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
 import { useForgottenWorkout } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
+import { useSafetyQuestion } from '../../safetyCopy';
 import { useCloud } from '../../cloud';
 import { caps, sans } from '../../theme';
 
@@ -50,6 +51,7 @@ export default function TabsLayout() {
   useRestAlertTap(openLive);
   useOpenedAt(openAt);
   useForgottenWorkout();
+  useSafetyQuestion(['/', '/workout', '/history', '/me'].includes(usePathname()) && !pending);
   // Data "Start fresh" set aside because it wouldn't open: offer it back once this version can read it.
   useEffect(() => { if (!pending) offerUnreadable(replace).catch(() => {}); }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
   // A challenge link that arrived before setup (see the root layout): open it now.

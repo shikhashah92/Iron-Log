@@ -15,6 +15,7 @@ interface PhonePlugin {
   pull(): Promise<Pulled>;
   forget(o: { at: number }): Promise<void>;
   sync(o: { rev: number; plan?: LivePlan; restEndsAt: number; seen: boolean; reminders: Reminder[]; still?: { at: number; name: string } }): Promise<{ ok: boolean }>;
+  secure(): Promise<{ lock: boolean }>;
   addListener(name: 'acted', f: () => void): Promise<PluginListenerHandle>;
 }
 const Phone = registerPlugin<PhonePlugin>('Phone');
@@ -54,7 +55,7 @@ async function push() {
 }
 
 /** What's on, on this phone. Not in the log: another phone, or the website, has its own. */
-export interface PhonePrefs extends RemindPrefs { lockScreenOff?: true }
+export interface PhonePrefs extends RemindPrefs { lockScreenOff?: true; safety?: true; safetyAsked?: true }
 const KEY = 'uplift.phone';
 let prefs: PhonePrefs = {};
 try { prefs = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* the usual */ }
@@ -65,6 +66,8 @@ export function setPhonePrefs(patch: { [K in keyof PhonePrefs]: true | undefined
   subs.forEach((f) => f());
   next(push);
 }
+export const getPhonePrefs = () => prefs;
+export const hasScreenLock = () => Phone.secure().then((r) => r.lock, () => true);
 export const usePhonePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => prefs);
 
 /** Mounted once, at the root: keeps the phone and the log in step. */

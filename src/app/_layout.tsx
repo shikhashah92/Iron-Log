@@ -11,14 +11,18 @@ import { confirm, notify, saveFile } from '../io';
 import { Button, Gap, Screen, T } from '../ui';
 import { DialogHost } from '../dialog';
 import { useDailyOnlineBackup } from '../backupActions';
-import { usePhone } from '../phone';
+import { setPhonePrefs, usePhone } from '../phone';
+import { useSafetyCopy } from '../safetyCopy';
 
 /** Shown if stored data fails validation: never a dead end, never silently overwritten. */
 function Recovery() {
   const { corrupt, erase } = useStore();
   const download = () => saveFile(`uplift-unreadable-${today()}.json`, corrupt!.raw, 'application/json').catch((e) => notify('Download failed', e.message));
   const fresh = async () => {
-    if (await confirm('Start fresh?', 'A copy of the unreadable data is kept on this device. Download it first if you want to keep it safe elsewhere.', 'Start fresh', true)) await erase();
+    if (await confirm('Start fresh?', 'A copy of the unreadable data is kept on this device. Download it first if you want to keep it safe elsewhere.', 'Start fresh', true)) {
+      setPhonePrefs({ safety: undefined }); // the safety copy may be the last good one: stop writing over it (Settings can bring it back)
+      await erase();
+    }
   };
   return (
     <Screen edges={['top', 'bottom']}>
@@ -63,6 +67,7 @@ function Root() {
   useDailyOnlineBackup();
   useBackButton();
   usePhone();
+  useSafetyCopy();
   useEffect(() => {
     document.body.style.backgroundColor = c.bg;
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';

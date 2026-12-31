@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+. One file and nothing else: the safety copy (src/safetyCopy.ts), there only if the person said yes.
+     Both sections are needed: a missing one means everything is copied. -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="safety/log.json" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="safety/log.json" />
+    </device-transfer>
+</data-extraction-rules>

@@ -14,6 +14,7 @@ import { challengeNum, challengeProgress, challengeUnit, daysOff, easeBack, goal
 import { menu } from '../../io';
 import { Banner, Button, Gap, IconButton, T } from '../../ui';
 import { caps, radius, space } from '../../theme';
+import { usePhonePrefs } from '../../phone';
 import { useNewRelease } from '../../pwa';
 import { LATEST, RELEASES } from '../../whatsNew';
 import { BigName, figure, Head, LiftRow, LiveSlab, Notice, SlabBrand, SlabButton, SlabContents, SlabReason, SlabScreen, useSlab } from '../../scoreboard';
@@ -26,6 +27,7 @@ export default function Home() {
   const p = useSlab();
   const backup = useBackup();
   const cloud = useCloud();
+  const { safety } = usePhonePrefs();
   // Online backup keeps failing: say so after a day of it, not on every hiccup. Being offline is never a failure (see cloud.ts).
   const cloudFailed = cloud && backupFailing(cloud.lastError) ? cloud.lastError : null;
   useNewRelease(log.workouts.some((w) => w.active));
@@ -74,7 +76,7 @@ export default function Home() {
         {setup[0] === 'goal' && <GoalSetup />}
         {/* Backups: a quiet nudge once there's something worth losing, never before. */}
         {setup[0] === 'backup' ? (
-          <Notice label="Keep a backup" text="Your workouts live only on this phone. Save a locked backup somewhere safe.">
+          <Notice label="Keep a backup" text={safety ? 'Android’s safety copy leaves out photos, and Uplift can’t check that it ran. Save a locked backup somewhere safe too.' : 'Your workouts live only on this phone. Save a locked backup somewhere safe.'}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               <Button title="Save backup" kind="secondary" onPress={backup.exportLocked} style={small} />
               {cloudAvailable ? <Button title="Online" kind="secondary" onPress={() => router.push('/online-backup')} style={small} /> : null}
