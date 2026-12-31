@@ -3,6 +3,10 @@ package pro.getuplift.app
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import org.json.JSONObject
@@ -86,7 +90,10 @@ object Live {
         val n = base(c, REST_CHANNEL).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentTitle("Rest over")
             .setContentText(if (step == null) "All sets done." else "${step.getString("title")}: ${step.getString("text")}")
-        if (step != null) buttons(c, n, plan, step, true)
+        if (step != null) {
+            buttons(c, n, plan, step, true)
+            compact(c, n, plan, step, "Rest over", "${step.getString("title")}: ${step.getString("text")}", 0, true)
+        }
         Phone.notify(c, ALERT, n.build())
         show(c)
     }
@@ -96,7 +103,7 @@ object Live {
         val plan = plan(c)
         val end = restEndsAt(c)
         val resting = plan != null && end > System.currentTimeMillis()
-        Phone.alarm(c, Phone.broadcast(c, "restOver", ""), if (resting) end else 0)
+        Phone.alarm(c, Phone.broadcast(c, "restOver", ""), if (resting) end else 0, clock = true)
         if (plan == null) return NotificationManagerCompat.from(c).cancel(ONGOING)
         channels(c)
         val step = step(c, plan)
@@ -107,7 +114,10 @@ object Live {
             .setShowWhen(resting).setUsesChronometer(resting).setChronometerCountDown(resting)
             .setRequestPromotedOngoing(true) // Android 16+: a Live Update, with the countdown in the status bar
         if (resting) n.setWhen(end)
-        if (step != null) buttons(c, n, plan, step, resting)
+        if (step != null) {
+            buttons(c, n, plan, step, resting)
+            compact(c, n, plan, step, step.getString("title"), step.getString("text"), if (resting) end else 0, resting)
+        }
         Phone.notify(c, ONGOING, n.build())
     }
 
@@ -116,6 +126,31 @@ object Live {
     private fun buttons(c: Context, n: NotificationCompat.Builder, plan: JSONObject, step: JSONObject, more: Boolean) {
         if (step.getBoolean("can")) n.addAction(0, "Done", Phone.broadcast(c, "done", keyOf(plan, step)))
         if (more) n.addAction(0, "+30s", Phone.broadcast(c, "more", ""))
+    }
+
+    /**
+     * The same buttons on the folded notification. Some phones (Xiaomi's MIUI) won't unfold one on the lock screen, so
+     * Done was out of reach there. From Android 16 a Live Update has to use the standard look, and this is left out.
+     */
+    private fun compact(c: Context, n: NotificationCompat.Builder, plan: JSONObject, step: JSONObject, title: String, text: String, restEnd: Long, more: Boolean) {
+        if (Build.VERSION.SDK_INT >= 36) return
+        val v = RemoteViews(c.packageName, R.layout.live)
+        v.setTextViewText(R.id.live_title, title)
+        v.setTextViewText(R.id.live_text, text)
+        if (restEnd > 0) {
+            v.setViewVisibility(R.id.live_rest, View.VISIBLE)
+            v.setChronometerCountDown(R.id.live_rest, true)
+            v.setChronometer(R.id.live_rest, SystemClock.elapsedRealtime() + restEnd - System.currentTimeMillis(), null, true)
+        }
+        if (step.getBoolean("can")) {
+            v.setViewVisibility(R.id.live_done, View.VISIBLE)
+            v.setOnClickPendingIntent(R.id.live_done, Phone.broadcast(c, "done", keyOf(plan, step)))
+        }
+        if (more) {
+            v.setViewVisibility(R.id.live_more, View.VISIBLE)
+            v.setOnClickPendingIntent(R.id.live_more, Phone.broadcast(c, "more", ""))
+        }
+        n.setStyle(NotificationCompat.DecoratedCustomViewStyle()).setCustomContentView(v)
     }
 
     private fun base(c: Context, channel: String) = NotificationCompat.Builder(c, channel)

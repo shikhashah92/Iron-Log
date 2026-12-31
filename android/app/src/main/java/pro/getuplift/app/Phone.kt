@@ -90,12 +90,18 @@ object Phone {
             item("start", "Start next workout", R.drawable.ic_shortcut_start), item("weigh-in", "Log weight", R.drawable.ic_shortcut_weight))
     }
 
-    /** Ring at a time (0: don't), to the second if Android allows it. Works with the phone asleep. */
-    fun alarm(c: Context, ring: PendingIntent, at: Long) {
+    /**
+     * Ring at a time (0: don't), to the second if Android allows it. Works with the phone asleep. `clock`: as an alarm
+     * clock, for rests. Android counts other alarms, as few as one an hour for an app it (or Xiaomi) thinks is rarely
+     * used, and a workout has dozens. The price is an alarm icon in the status bar while it's set.
+     */
+    fun alarm(c: Context, ring: PendingIntent, at: Long, clock: Boolean = false) {
         val a = c.getSystemService(AlarmManager::class.java)
         if (at == 0L) a.cancel(ring)
-        else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || a.canScheduleExactAlarms()) a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
-        else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+        else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || a.canScheduleExactAlarms()) {
+            if (clock) a.setAlarmClock(AlarmManager.AlarmClockInfo(at, open(c, "active")), ring)
+            else a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
+        } else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
     }
 
     @SuppressLint("MissingPermission") // checked right here
