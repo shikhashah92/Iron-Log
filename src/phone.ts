@@ -89,7 +89,9 @@ export function usePhone() {
       return true;
     });
     const look = () => next(takeIn);
-    const subs = [Phone.addListener('acted', look), App.addListener('resume', look)];
+    // Phone locked with a number half typed: the box saves when it loses focus, so the notification and the log get it.
+    const leave = () => { if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur(); };
+    const subs = [Phone.addListener('acted', look), App.addListener('resume', look), App.addListener('pause', leave)];
     return () => { setRestSink(null); subs.forEach((s) => s.then((x) => x.remove())); };
   }, []);
 }
