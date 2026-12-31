@@ -1,5 +1,7 @@
 // The rest timer between sets: one countdown shared by every screen.
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { offerRestAlerts, setRestAlerts } from './restAlerts';
+import { restPlan } from './restPlan';
 
 let endsAt = 0; // 0: not running
 let doneAt = 0; // when it reached zero (shown briefly as "go")
@@ -13,6 +15,12 @@ let left: number | null = null;
 let handle: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
 
+/** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. */
+const mirror = () => setRestAlerts(restPlan(endsAt, label, queue));
+/** Take a finished rest's alert down only once someone is looking: this page can run on for a while behind a locked screen. */
+const seen = () => { if (!endsAt && document.visibilityState === 'visible') mirror(); };
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', seen);
+
 function tick() {
   const now = Date.now();
   if (endsAt && now >= endsAt) {
@@ -22,7 +30,7 @@ function tick() {
     else { endsAt = 0; doneAt = now; const f = onEnd; onEnd = null; f?.(); }
   }
   left = endsAt ? Math.ceil((endsAt - now) / 1000) : doneAt && now - doneAt < 4000 ? 0 : null;
-  if (left === null && handle) { clearInterval(handle); handle = null; }
+  if (left === null && handle) { clearInterval(handle); handle = null; seen(); }
   listeners.forEach((f) => f());
 }
 
@@ -41,12 +49,15 @@ export function startSteps(steps: { secs: number; label: string }[], done?: () =
   doneAt = 0;
   handle ??= setInterval(tick, 250);
   tick();
+  mirror();
+  offerRestAlerts().then((on) => { if (on) mirror(); }, () => {});
 }
 export function adjustRest(secs: number) {
   if (!endsAt) return;
   endsAt = Math.max(Date.now(), endsAt + secs * 1000);
   total = Math.max(1, total + secs);
   tick();
+  mirror();
 }
 export function stopRest() {
   endsAt = 0;
@@ -54,6 +65,7 @@ export function stopRest() {
   queue = [];
   onEnd = null;
   tick();
+  mirror();
 }
 
 const subscribe = (f: () => void) => { listeners.add(f); return () => { listeners.delete(f); }; };

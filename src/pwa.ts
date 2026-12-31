@@ -1,5 +1,9 @@
 // PWA glue: service worker (offline + instant start) and the "Install app" prompt.
 import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+
+/** The Android app (Capacitor), not a browser or a Home Screen web app. */
+export const isNative = Capacitor.isNativePlatform();
 
 /** Where the app is served from: "/" on its own domain (a sub-folder only if experiments.baseUrl is set). */
 export const BASE = `${process.env.EXPO_BASE_URL ?? ''}/`;
@@ -13,7 +17,8 @@ if (typeof window !== 'undefined') {
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e as InstallEvent; emit(); });
   window.addEventListener('appinstalled', () => { deferred = null; emit(); });
   // Dev server rebuilds constantly; caching there would only serve stale bundles.
-  if (!__DEV__ && 'serviceWorker' in navigator) {
+  // The Android app has every file in the APK: a cache would only keep old ones after an update.
+  if (!__DEV__ && !isNative && 'serviceWorker' in navigator) {
     // The bundle often runs after `load` has already fired, so register right away in that case.
     const register = () => navigator.serviceWorker.register(`${BASE}sw.js`).catch(() => {});
     if (document.readyState === 'complete') register(); else window.addEventListener('load', register);
@@ -30,7 +35,7 @@ export function newBundle(html: string, running: string | null | undefined): str
 export function useNewRelease(busy: boolean) {
   const left = useRef(0);
   useEffect(() => {
-    if (__DEV__) return;
+    if (__DEV__ || isNative) return; // the app updates through its APK
     let off = false;
     const f = async () => {
       const back = Date.now();
@@ -49,7 +54,7 @@ export function useNewRelease(busy: boolean) {
 }
 
 export const isStandalone = () =>
-  typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
+  isNative || typeof window !== 'undefined' && (matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true);
 // iPadOS reports itself as a Mac; a Mac with a touch screen is an iPad.
 export const isIOS = () => typeof navigator !== 'undefined' && !/Android/.test(navigator.userAgent) && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 export const isAndroid = () => typeof navigator !== 'undefined' && /Android/.test(navigator.userAgent);

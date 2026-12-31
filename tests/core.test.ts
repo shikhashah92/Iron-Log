@@ -11,6 +11,7 @@ import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from 
 import { BUILT_IN, STARTERS } from '../src/exercises.ts';
 import { LATEST, RELEASES } from '../src/whatsNew.ts';
 import { newBundle } from '../src/pwa.ts';
+import { restPlan } from '../src/restPlan.ts';
 
 const bench = 'bench-press-bb', row = 'bb-bent-row';
 const at = (day: string, time = '07:00') => new Date(`${day}T${time}:00`).getTime();
@@ -1322,4 +1323,11 @@ test('charts: round axis steps, week names, one unit per lift, and your best', a
   day('2026-01-05', 'pull-up', [{ w: 10, r: 5 }]);
   assert.equal(plotOf(viewOf(l), 'pull-up').unit, 'kg');
   assert.deepEqual(bestOf(viewOf(l), 'pull-up'), { value: '+10', unit: 'kg × 5', date: '2026-01-05' });
+});
+
+test('rest alerts: one per step, each at the moment that step ends', () => {
+  assert.deepEqual(restPlan(0, 'Rest', []), []);
+  assert.deepEqual(restPlan(90_000, 'Rest', []), [{ at: 90_000, title: 'Rest over', body: 'Time for your next set.' }]);
+  const holds = restPlan(30_000, 'Hold 1', [{ secs: 10, label: 'Rest' }, { secs: 30, label: 'Hold 2' }]);
+  assert.deepEqual(holds.map((a) => [a.at, a.title, a.body]), [[30_000, 'Hold 1: done', 'Next: Rest'], [40_000, 'Rest over', 'Next: Hold 2'], [70_000, 'Hold 2: done', 'All done.']]);
 });

@@ -2,6 +2,9 @@ import { useEffect } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { App } from '@capacitor/app';
+import { SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { isNative } from '../pwa';
 import { useStore, StoreProvider, useTheme } from '../store';
 import { today } from '../model';
 import { confirm, notify, saveFile } from '../io';
@@ -40,15 +43,30 @@ try {
   }
 } catch { /* private mode: the link just opens normally */ }
 
+/** Android's back button or gesture: close what's open, go back, and from the first screen leave the app running. */
+function useBackButton() {
+  useEffect(() => {
+    if (!isNative) return;
+    const sub = App.addListener('backButton', ({ canGoBack }) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Escape', bubbles: true }));
+      else if (canGoBack) history.back();
+      else App.minimizeApp();
+    });
+    return () => { sub.then((s) => s.remove()); };
+  }, []);
+}
+
 function Root() {
   const { ready, log, corrupt } = useStore();
   const { c, dark } = useTheme();
   useDailyOnlineBackup();
+  useBackButton();
   useEffect(() => {
     document.body.style.backgroundColor = c.bg;
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
     // Browser/OS chrome (status bar in the installed app) follows the theme.
     document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c.bg));
+    if (isNative) SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
   }, [c.bg, dark]);
   // The splash in index.html plays on every launch. Lift it once its animation has finished and the data has loaded,
   // whichever is later; never hold it longer than that. The animation starts when the image arrives, not when the

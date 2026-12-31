@@ -10,10 +10,11 @@ import { cloudAvailable, useCloud } from '../cloud';
 import { defaultStep } from '../fun';
 import { clearSnapshots } from '../safety';
 import { confirm, menu, notify, saveFile } from '../io';
-import { BASE, isAndroid, isIOS, isStandalone, useInstall } from '../pwa';
+import { BASE, isAndroid, isIOS, isNative, isStandalone, useInstall } from '../pwa';
 import { Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
 import { goBack } from '../components';
 import { Head } from '../board';
+import { useRestAlerts } from '../restAlerts';
 import { startTour } from '../tour';
 import { space } from '../theme';
 
@@ -50,6 +51,7 @@ export default function Settings() {
   const { c } = useTheme();
   const s = log.settings;
   const backup = useBackup();
+  const alerts = useRestAlerts();
   const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
@@ -95,9 +97,9 @@ export default function Settings() {
     else if (pick === 1) window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Moving my workouts to Uplift')}`;
   }
   const privacy = () => notify('Your data stays on this phone',
-    'Your details, workouts, weigh-ins and photos are saved in this browser on this device. Nothing is uploaded unless you turn on Online backup, and there are no ads, analytics or trackers.\n\n'
+    `Your details, workouts, weigh-ins and photos are saved in ${isNative ? 'this app on this phone' : 'this browser on this device'}. Nothing is uploaded unless you turn on Online backup, and there are no ads, analytics or trackers.\n\n`
     + 'It only leaves the phone when you choose to: a backup file you save, a CSV you export, an email you send us, or Online backup. Locked backup files are encrypted with your passphrase.\n\n'
-    + 'Online backup sends everything except photos to our server, tied to your email. It isn’t locked with a passphrase: your sign-in protects it, and you can delete it any time. Clearing this browser’s site data deletes what’s on the phone, so keep a backup.');
+    + `Online backup sends everything except photos to our server, tied to your email. It isn’t locked with a passphrase: your sign-in protects it, and you can delete it any time. ${isNative ? 'Uninstalling the app or clearing its storage' : 'Clearing this browser’s site data'} deletes what’s on the phone, so keep a backup.`);
   const name = (t: string) => <T style={{ fontWeight: '600', marginTop: space.lg, marginBottom: space.sm }}>{t}</T>;
 
   return (
@@ -110,6 +112,8 @@ export default function Settings() {
           { id: '0', label: 'Off' }, { id: '60', label: '1:00' }, { id: '90', label: '1:30' }, { id: '120', label: '2:00' }, { id: '180', label: '3:00' },
         ]} />
         <T v="small" style={{ marginTop: space.sm }}>Starts when you tick a set as done.</T>
+        {alerts.state ? <Row left={icon('notifications-outline')} title="Rest alerts" right={alerts.state === 'on' ? undefined : chevron} onPress={alerts.state === 'on' ? undefined : alerts.turnOn}
+          subtitle={{ on: 'On, even with the phone locked', late: 'On, but Android may delay them. Tap to fix.', off: 'Off. Tap to hear when rest is over.' }[alerts.state]} /> : null}
         {name('Units')}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}><Segmented value={units.weight} onChange={(weight) => update((l) => withUnits(l, { ...units, weight }))} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>

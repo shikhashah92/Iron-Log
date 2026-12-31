@@ -1,6 +1,31 @@
 // File export/import, photos, and dialogs (in-app ones: react-native-web's Alert is a no-op, window.confirm looks out of place).
 import { MAX_IMPORT_BYTES } from './backup';
-import { askDialog, confirmDialog, noticeDialog } from './dialog';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import { isNative } from './pwa';
+import { askDialog, confirmDialog, menuDialog, noticeDialog } from './dialog';
+
+const base64 = (b: Blob) => new Promise<string>((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok((r.result as string).split(',')[1]);
+  r.onerror = () => fail(new Error('Couldn’t prepare the file.'));
+  r.readAsDataURL(b);
+});
+/** The Android app: its web view can neither share nor download, so the file goes through the phone. */
+async function saveNative(name: string, file: Blob, text?: string): Promise<boolean> {
+  // A picture is for sending; a backup may also just be kept here.
+  const pick = file.type.startsWith('image/') ? 0 : await menuDialog(name, [{ label: 'Send or save to a drive' }, { label: 'Save in Documents on this phone' }]);
+  if (pick === null) return false;
+  const data = await base64(file);
+  if (pick === 1) {
+    await Filesystem.writeFile({ path: `Uplift/${name}`, data, directory: Directory.Documents, recursive: true });
+    noticeDialog('Saved', `Documents › Uplift › ${name}`);
+    return true;
+  }
+  const { uri } = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
+  try { await Share.share({ files: [uri], ...(text ? { text } : { title: name }) }); return true; }
+  catch (e) { if (/cancel/i.test((e as Error).message)) return false; throw e; }
+}
 
 /**
  * Phones: the system share sheet (Save to Files, iCloud Drive, Google Drive, Mail) in one tap.
@@ -8,6 +33,7 @@ import { askDialog, confirmDialog, noticeDialog } from './dialog';
  */
 export async function saveFile(name: string, content: BlobPart, mimeType: string, text?: string): Promise<boolean> {
   const file = new File([content], name, { type: mimeType });
+  if (isNative) return saveNative(name, file, text);
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], ...(text ? { text } : { title: name }) });

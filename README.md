@@ -35,6 +35,19 @@ feeds Settings → What’s new and the one-time Home card.
 
 If the repo is renamed, change `experiments.baseUrl` in `app.json` and the path check in `tests/core.test.ts`.
 
+## Android app
+
+`android/` is a [Capacitor](https://capacitorjs.com) app with the web build inside the APK. Native parts: rest alerts that sound with the
+phone locked (`src/restAlerts.ts`), saving and sharing files (`src/io.ts`), and the back button (`src/app/_layout.tsx`).
+Android's own cloud backup is off, so nothing leaves the phone by itself. Needs Java 21 and Android SDK platform 37.
+
+```bash
+npm run build:apk        # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+That's "Uplift Test" (`pro.getuplift.app.test`), signed with this computer's debug key: a separate app from the store's
+`pro.getuplift.app`, with its own data. Never change the app id or Capacitor's hostname: people's logs belong to them.
+
 ## Install on iPhone
 
 Open the site in **Safari**, tap **Share → Add to Home Screen**. Installing matters. Safari may clear a website's

@@ -7,6 +7,7 @@ import { useStore, useTheme } from '../../store';
 import { WorkoutBar } from '../../components';
 import { MAX_WIDTH, T } from '../../ui';
 import { TourOverlay } from '../../tour';
+import { useRestAlertTap } from '../../restAlerts';
 import { stopRest, useNow, useRest } from '../../timer';
 import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
 import { useForgottenWorkout } from '../../workout';
@@ -22,6 +23,8 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
   { name: 'me', title: 'Me', icon: 'person-circle-outline', on: 'person-circle' },
 ];
 
+const openLive = () => { if (!location.pathname.endsWith('/active')) router.push('/active'); };
+
 export default function TabsLayout() {
   const { c } = useTheme();
   const p = { bg: c.slab, soft: c.slabSoft, text: c.onSlab, muted: c.slabMuted, mint: c.brand };
@@ -36,6 +39,7 @@ export default function TabsLayout() {
   useEffect(() => { if (pending) router.push({ pathname: '/about', params: { first: '1' } }); }, [pending]);
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
+  useRestAlertTap(openLive);
   useForgottenWorkout();
   // Data "Start fresh" set aside because it wouldn't open: offer it back once this version can read it.
   useEffect(() => { if (!pending) offerUnreadable(replace).catch(() => {}); }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps

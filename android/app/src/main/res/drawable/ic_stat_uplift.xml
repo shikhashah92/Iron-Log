@@ -1,0 +1,6 @@
+<!-- The Uplift mark (public/brand/mark.svg) in white: Android tints notification icons itself. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="200" android:viewportHeight="200">
+    <path android:pathData="M24,48 L176,48 M37,30 L37,66 M20,38 L20,58 M163,30 L163,66 M180,38 L180,58" android:strokeColor="#FFFFFF" android:strokeWidth="12" android:strokeLineCap="round" />
+    <path android:pathData="M62,82 L62,118 C62,146 80,164 100,164 C120,164 138,146 138,118 L138,82" android:strokeColor="#FFFFFF" android:strokeWidth="26" android:strokeLineCap="round" />
+    <path android:pathData="M100,98 a14,14 0 1,0 0.1,0 Z" android:fillColor="#FFFFFF" />
+</vector>
