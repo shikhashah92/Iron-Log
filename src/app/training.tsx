@@ -54,7 +54,7 @@ export default function Training() {
   return (
     <Screen edges={['top', 'bottom']}>
       <Header title="Training reminders" right={<IconButton icon="close" label="Close" onPress={goBack} />} />
-      <T v="small">{isNative ? 'A notification on your training days, unless you’ve already trained. Never more than one reminder a day.'
+      <T v="small">{isNative ? 'A notification on your training days, unless you’ve already trained. Never more than one reminder a day. They stop if you don’t open Uplift for two weeks.'
         : 'Your training days go into your own calendar as one repeating event, so your phone reminds you. Tapping it opens Uplift.'}</T>
       <Head title="Days" rule={false} />
       <View style={{ flexDirection: 'row', gap: 6 }}>

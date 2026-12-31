@@ -8,14 +8,14 @@ import { viewOf } from './model';
 import { isNative } from './pwa';
 import { applyWeighTaps, reminders, stillTraining, type Reminder, type RemindPrefs, type WeighTap } from './reminders';
 import { useStore } from './store';
-import { followRest, setRestSink } from './timer';
+import { followRest, mirror, setRestSink } from './timer';
 
 interface Pulled { rev: number; taps: (SetTap | WeighTap)[]; restEndsAt: number }
 interface PhonePlugin {
   pull(): Promise<Pulled>;
   forget(o: { at: number }): Promise<void>;
   sync(o: { rev: number; plan?: LivePlan; restEndsAt: number; seen: boolean; reminders: Reminder[]; still?: { at: number; name: string } }): Promise<{ ok: boolean }>;
-  secure(): Promise<{ lock: boolean }>;
+  secure(): Promise<{ lock: boolean; copies: boolean }>;
   addListener(name: 'acted', f: () => void): Promise<PluginListenerHandle>;
 }
 const Phone = registerPlugin<PhonePlugin>('Phone');
@@ -64,10 +64,13 @@ export function setPhonePrefs(patch: { [K in keyof PhonePrefs]: true | undefined
   prefs = { ...prefs, ...patch };
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* until the app closes */ }
   subs.forEach((f) => f());
+  if ('lockScreenOff' in patch) mirror(); // a rest that's running: its alert moves to or from the notification
   next(push);
 }
 export const getPhonePrefs = () => prefs;
 export const hasScreenLock = () => Phone.secure().then((r) => r.lock, () => true);
+/** Android 8 can't encrypt its backup, so the safety copy is never taken there (res/xml/full_backup_content.xml). */
+export const canCopy = () => Phone.secure().then((r) => r.copies, () => true);
 export const usePhonePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => prefs);
 
 /** Mounted once, at the root: keeps the phone and the log in step. */

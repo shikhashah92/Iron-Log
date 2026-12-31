@@ -30,6 +30,9 @@ object Live {
     /** Can't be swiped away. Not on Xiaomi: it takes such a notification down when it closes the app. (Live Updates need it.) */
     private val stays = Build.VERSION.SDK_INT >= 36 || !Build.MANUFACTURER.equals("Xiaomi", true)
 
+    /** Android 16+, unless the person switched Live Updates off for Uplift. */
+    private fun promoted(c: Context) = Build.VERSION.SDK_INT >= 36 && c.getSystemService(NotificationManager::class.java).canPostPromotedNotifications()
+
     private fun plan(c: Context) = Taps.prefs(c).getString(PLAN, null)?.let { JSONObject(it) }
     private fun step(c: Context, plan: JSONObject) = plan.getJSONArray("steps").optJSONObject(Taps.prefs(c).getInt(POS, 0))
     fun restEndsAt(c: Context) = Taps.prefs(c).getLong(REST, 0)
@@ -62,7 +65,7 @@ object Live {
         if (key != keyOf(plan, step) || !step.getBoolean("can") || now - Taps.prefs(c).getLong(TAPPED, 0) in 0 until DOUBLE_TAP) return show(c)
         val rest = step.getInt("rest")
         Taps.add(c, JSONObject().put("kind", "set").put("workoutId", plan.getString("workoutId"))
-            .put("exerciseId", step.getString("exerciseId")).put("i", step.getInt("i")).put("j", step.getInt("j"))) {
+            .put("exerciseId", step.getString("exerciseId")).put("i", step.getInt("i")).put("j", step.getInt("j")).put("w", step.get("w")).put("r", step.get("r"))) {
             putInt(POS, Taps.prefs(c).getInt(POS, 0) + 1).putLong(TAPPED, now).putLong(REST, if (rest > 0) now + rest * 1000L else 0)
         }
         NotificationManagerCompat.from(c).cancel(ALERT)
@@ -113,16 +116,16 @@ object Live {
             .setContentTitle(step?.getString("title") ?: "All sets done")
             .setContentText(step?.let { (if (resting) "Rest, then " else "") + it.getString("text") } ?: "Open Uplift to finish.")
             .setShowWhen(resting).setUsesChronometer(resting).setChronometerCountDown(resting)
-            .setRequestPromotedOngoing(true) // Android 16+: a Live Update, with the countdown in the status bar
+            .setRequestPromotedOngoing(promoted(c)) // a Live Update, with the countdown in the status bar
         if (resting) n.setWhen(end)
         if (step != null) {
             buttons(c, n, plan, step, resting)
-            compact(c, n, plan, step, step.getString("title"), step.getString("text"), if (resting) end else 0, resting)
+            if (!promoted(c)) compact(c, n, plan, step, step.getString("title"), step.getString("text"), if (resting) end else 0, resting)
         }
         Phone.notify(c, ONGOING, n.build())
     }
 
-    private fun keyOf(plan: JSONObject, step: JSONObject) = "${plan.getString("workoutId")}/${step.getInt("i")}/${step.getInt("j")}"
+    private fun keyOf(plan: JSONObject, step: JSONObject) = "${plan.getString("workoutId")}/${step.getInt("i")}/${step.getInt("j")}/${step.get("w")}/${step.get("r")}"
 
     private fun buttons(c: Context, n: NotificationCompat.Builder, plan: JSONObject, step: JSONObject, more: Boolean) {
         if (step.getBoolean("can")) n.addAction(0, "Done", Phone.broadcast(c, "done", keyOf(plan, step)))
@@ -131,10 +134,9 @@ object Live {
 
     /**
      * The same buttons on the folded notification. Some phones (Xiaomi's MIUI) won't unfold one on the lock screen, so
-     * Done was out of reach there. From Android 16 a Live Update has to use the standard look, and this is left out.
+     * Done was out of reach there. Not on a Live Update: that shows its buttons, and has to use the standard look.
      */
     private fun compact(c: Context, n: NotificationCompat.Builder, plan: JSONObject, step: JSONObject, title: String, text: String, restEnd: Long, more: Boolean) {
-        if (Build.VERSION.SDK_INT >= 36) return
         val v = RemoteViews(c.packageName, R.layout.live)
         v.setTextViewText(R.id.live_title, title)
         v.setTextViewText(R.id.live_text, text)

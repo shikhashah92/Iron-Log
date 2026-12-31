@@ -92,7 +92,7 @@ export default function Settings() {
     if (isNative) { // its own notification, where you can type the weight: no calendar needed
       const on = weighEvery !== 'off' && await allowNotifications();
       setPhonePrefs({ weigh: on || undefined });
-      if (on) notify('Weigh-in reminders are on', `${opts[pick][1]}, at 7:30 in the morning when one is due. Type your weight right in the notification.`);
+      if (on) notify('Weigh-in reminders are on', `${opts[pick][1]}, at 7:30 in the morning when one is due. Type your weight right in the notification. Reminders stop if you don’t open Uplift for two weeks.`);
       return;
     }
     // Home shows "Weigh-in due"; a calendar event is what actually notifies.

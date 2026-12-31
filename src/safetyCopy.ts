@@ -7,12 +7,13 @@ import { parseBackup, toBackupJSON } from './backup';
 import { useCloud } from './cloud';
 import { choose, confirm, notify } from './io';
 import { dayKey, longDate, plural, type Log } from './model';
-import { getPhonePrefs, hasScreenLock, setPhonePrefs, usePhonePrefs } from './phone';
+import { canCopy, getPhonePrefs, hasScreenLock, setPhonePrefs, usePhonePrefs } from './phone';
 import { isNative } from './pwa';
 import { useStore } from './store';
 
 const FILE = 'safety/log.json', directory = Directory.Data;
 let work: Promise<unknown> = Promise.resolve();
+let dropping = false; // being emptied: don't write a new one behind it
 /** Written beside it first, then swapped in, so Android never picks up half a file. */
 function write(data: string) {
   const job = work.then(async () => {
@@ -46,7 +47,7 @@ export function useSafetyCopy() {
     // An empty log never replaces a full copy.
     if (!isNative || !on || !log || !hasData(log)) return;
     const save = () => {
-      if (document.visibilityState === 'visible' || written.current === log) return;
+      if (document.visibilityState === 'visible' || dropping || written.current === log) return;
       written.current = log;
       write(toBackupJSON(log, {})).catch(() => { written.current = null; });
     };
@@ -76,11 +77,11 @@ async function turnOn(log: Log) {
 /** Off: the copy is emptied rather than deleted, so Android's next backup replaces the one in the Google account too. */
 export async function dropSafetyCopy() {
   if (!getPhonePrefs().safety) return;
-  setPhonePrefs({ safety: undefined });
-  await write('{}');
+  dropping = true;
+  try { await write('{}'); setPhonePrefs({ safety: undefined }); } finally { dropping = false; } // if it fails, it's still on, and says so
 }
 export async function toggleSafetyCopy(log: Log) {
-  if (!getPhonePrefs().safety) return offerSafetyCopy(log);
+  if (!getPhonePrefs().safety) return await canCopy() ? offerSafetyCopy(log) : notify('Not on this phone', 'It needs Android 9 or later. Save a locked backup file instead, or turn on Online backup.');
   if (!(await confirm('Turn off the safety copy?', 'The copy on this phone is removed now. The one in your Google account goes the next time Android backs up, or straight away if you delete it in Google Drive, under Backups.', 'Turn off', true))) return;
   try { await dropSafetyCopy(); } catch (e) { notify('The copy wasn’t removed', (e as Error).message); }
 }
@@ -94,7 +95,7 @@ export function useSafetyQuestion(free: boolean) {
   useEffect(() => { latest.current = log; });
   useEffect(() => {
     if (!due) return;
-    const t = setTimeout(() => { if (latest.current) offerSafetyCopy(latest.current); }, 800); // after "Backup restored" and the like
+    const t = setTimeout(async () => { if (await canCopy() && latest.current) offerSafetyCopy(latest.current); }, 800); // after "Backup restored" and the like
     return () => clearTimeout(t);
   }, [due]);
 }

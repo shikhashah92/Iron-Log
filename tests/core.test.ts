@@ -1350,7 +1350,7 @@ test('workout notification: every set left, worked out ahead, matches ticking th
 test('Done taps from the notification go into the log exactly once', () => {
   let l = startWorkout(putTemplate(sample(), { id: 't1', name: 'Push', exercises: [{ exerciseId: bench }] }), 't1', at(D2));
   const plan = livePlan(l)!, t0 = at(D2, '07:05');
-  const taps: SetTap[] = plan.steps.slice(0, 2).map((s, k) => ({ at: t0 + k * 1000, kind: 'set', workoutId: plan.workoutId, exerciseId: s.exerciseId, i: s.i, j: s.j }));
+  const taps: SetTap[] = plan.steps.slice(0, 2).map((s, k) => ({ at: t0 + k * 1000, kind: 'set', workoutId: plan.workoutId, exerciseId: s.exerciseId, i: s.i, j: s.j, w: s.w, r: s.r }));
   const done = (x: Log) => active(x).exercises[0].sets.filter((s) => s.done !== false).length;
   const once = applySetTaps(l, taps);
   assert.equal(done(once), 2);
@@ -1363,6 +1363,10 @@ test('Done taps from the notification go into the log exactly once', () => {
   assert.equal(done(applySetTaps(applySetTaps(l, taps.slice(0, 1)), taps)), 2, 'half taken in before: the other half still lands');
   // A set ticked in the app meanwhile stays ticked, never flipped back.
   assert.equal(done(applySetTaps(putWorkout(l, toggleDone(active(l), 0, 0).workout), taps.slice(0, 1))), 1);
+  // The set it showed was deleted: the one that moved into its place is not logged for it. One that only moved up still is.
+  const cut = (j: number) => putWorkout(l, delSetFrom(active(l), 0, j));
+  assert.equal(done(applySetTaps(cut(0), taps.slice(0, 1))), 0);
+  assert.equal(active(applySetTaps(cut(0), taps.slice(1, 2))).exercises[0].sets[0].done, undefined);
   // Exercises swapped round before the taps came in: they follow the exercise. A workout that's gone is left alone.
   l = putWorkout(l, addExercises(active(l), viewOf(l), [row]));
   assert.equal(applySetTaps(putWorkout(l, moveExercise(active(l), 0, 1)), taps).workouts.at(-1)!.exercises[1].sets.filter((s) => s.done !== false).length, 2);

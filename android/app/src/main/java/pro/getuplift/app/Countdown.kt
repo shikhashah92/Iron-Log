@@ -31,6 +31,13 @@ object Countdown {
         schedule(c)
     }
 
+    /** After a restart, which drops alarms: what's still to come. */
+    fun resume(c: Context) = synchronized(Taps) {
+        val now = System.currentTimeMillis()
+        Taps.prefs(c).edit().putString(LIST, JSONArray(list(c).filter { it.getLong("at") > now }).toString()).commit()
+        schedule(c)
+    }
+
     private fun list(c: Context) = JSONArray(Taps.prefs(c).getString(LIST, "[]")).let { a -> List<JSONObject>(a.length()) { a.getJSONObject(it) } }
 
     private fun schedule(c: Context) = Phone.alarm(c, Phone.broadcast(c, "step", ""), list(c).firstOrNull()?.getLong("at") ?: 0, clock = true)

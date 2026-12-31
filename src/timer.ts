@@ -1,6 +1,7 @@
 // The rest timer between sets: one countdown shared by every screen.
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { offerRestAlerts, setRestAlerts } from './restAlerts';
+import { isNative } from './pwa';
 import { restPlan } from './restPlan';
 
 let endsAt = 0; // 0: not running
@@ -15,8 +16,8 @@ let left: number | null = null;
 let handle: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
 
-/** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. */
-const mirror = () => {
+/** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. Again when who sounds a rest changes. */
+export const mirror = () => {
   const own = sink?.(label === 'Rest' ? endsAt : 0) && label === 'Rest';
   setRestAlerts(own ? [] : restPlan(endsAt, label, queue));
 };
@@ -40,10 +41,12 @@ if (typeof document !== 'undefined') document.addEventListener('visibilitychange
 
 function tick() {
   const now = Date.now();
-  if (endsAt && now >= endsAt) {
+  // Android app: steps that ended while this page slept were announced on time, so carry on from there. In a browser nothing
+  // was, so the next step starts now.
+  while (endsAt && now >= endsAt) {
     try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
     const next = queue.shift();
-    if (next) { endsAt = now + next.secs * 1000; label = next.label; total = next.secs; }
+    if (next) { endsAt = (isNative ? endsAt : now) + next.secs * 1000; label = next.label; total = next.secs; }
     else { endsAt = 0; doneAt = now; const f = onEnd; onEnd = null; f?.(); }
   }
   left = endsAt ? Math.ceil((endsAt - now) / 1000) : doneAt && now - doneAt < 4000 ? 0 : null;

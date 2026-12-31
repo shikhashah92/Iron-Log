@@ -111,7 +111,7 @@ export default function Welcome() {
             <>
               {copy ? <>
                 <Head title="Welcome back" rule={false} />
-                <T style={{ marginBottom: space.sm }}>Your Google backup had a copy of your log: {copySummary(copy)}. Photos aren’t in it.</T>
+                <T style={{ marginBottom: space.sm }}>Your Google backup had a copy of your log: {copySummary(copy)}. Photos aren’t in it. Bringing it back also keeps the safety copy on for this phone; you can turn it off in Settings.</T>
                 <Button title="Bring my log back" icon="refresh" style={{ minHeight: 60 }} onPress={async () => {
                   setPhonePrefs({ safety: true, safetyAsked: true }); // first: the question would come up as soon as the log is in
                   let done = false;

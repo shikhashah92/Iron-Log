@@ -39,7 +39,7 @@ class PhonePlugin : Plugin() {
     fun forget(call: PluginCall) { Taps.forget(context, call.getLong("at", 0)!!); call.resolve() }
 
     @PluginMethod
-    fun secure(call: PluginCall) { call.resolve(JSObject().put("lock", context.getSystemService(KeyguardManager::class.java).isDeviceSecure)) }
+    fun secure(call: PluginCall) { call.resolve(JSObject().put("lock", context.getSystemService(KeyguardManager::class.java).isDeviceSecure).put("copies", Build.VERSION.SDK_INT >= 28)) }
 
     @PluginMethod
     fun sync(call: PluginCall) {
@@ -70,6 +70,7 @@ class RestartReceiver : BroadcastReceiver() {
     override fun onReceive(c: Context, i: Intent) {
         if (i.action != Intent.ACTION_BOOT_COMPLETED && i.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         Live.show(c)
+        Countdown.resume(c)
         Reminders.schedule(c)
     }
 }
