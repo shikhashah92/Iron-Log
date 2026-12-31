@@ -131,6 +131,9 @@ function Root() {
         <Stack.Screen name="welcome" />
       </Stack.Protected>
       <Stack.Screen name="online-backup" />
+      <Stack.Protected guard={isNative}>
+        <Stack.Screen name="from-web" />
+      </Stack.Protected>
     </Stack>
     <DialogHost />
     </>

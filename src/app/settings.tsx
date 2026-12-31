@@ -154,6 +154,7 @@ export default function Settings() {
         <Row left={icon('cloud-download-outline')} title="Restore from a backup" subtitle="Replace what’s here with a backup file" right={chevron} onPress={backup.restore} />
         <Row left={icon('time-outline')} title="Undo history" subtitle="Go back to an earlier version (last 10)" right={chevron} onPress={() => router.push('/undo')} />
         <Row left={icon('ellipsis-horizontal')} title="More options" subtitle="Unlocked backup, check a file, spreadsheet export" right={chevron} onPress={moreBackup} />
+        {isNative ? <Row left={icon('globe-outline')} title="Bring your log from the web app" subtitle="With Online backup or a backup file" right={chevron} onPress={() => router.push('/from-web')} /> : null}
         <Row left={icon('swap-horizontal-outline')} title="Move from another app" subtitle="Import from Strong, or we’ll help with anything else" right={chevron} onPress={moveIn} last />
       </View>
       <T v="small" style={{ lineHeight: 20, marginTop: space.sm }}>

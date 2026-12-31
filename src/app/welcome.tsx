@@ -124,8 +124,9 @@ export default function Welcome() {
                 onSubmitEditing={() => name.trim() && setStep('goal')} style={{ fontSize: 24, fontWeight: '800', minHeight: 64 }} returnKeyType="next" />
               <Gap h={space.md} />
               <Button title="Next" icon="arrow-forward" onPress={() => setStep('goal')} disabled={!name.trim()} style={{ minHeight: 60 }} />
-              {kept('Only on this phone. No account needed: nothing is uploaded unless you turn on Online backup later.')}
+              {kept(`Only on this phone. No account needed: nothing is uploaded unless you turn on ${isNative ? 'a backup' : 'Online backup'} later.`)}
               <Head title="Used Uplift before?" rule={false} />
+              {isNative ? <Outline title="Bring my log from the web app" icon="swap-horizontal-outline" onPress={() => router.push('/from-web')} style={{ marginBottom: space.sm }} /> : null}
               <Outline title="Restore from a backup" onPress={restore} />
               {cloudAvailable ? <Outline title="Restore from online backup" onPress={() => router.push('/online-backup')} style={{ marginTop: space.sm }} /> : null}
             </>

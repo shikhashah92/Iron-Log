@@ -14,6 +14,7 @@ const ALL: Release[] = [
     { kind: 'new', icon: 'help-circle-outline', title: 'Still training?', text: 'Left a workout open? Uplift asks after an hour, so it doesn’t run all night.' },
     { kind: 'new', icon: 'shield-checkmark-outline', title: 'A safety copy, if you want one', text: 'Android can keep a copy of your log in your own Google account, encrypted with your screen lock, so a new phone brings it back. Off until you say yes. Photos aren’t in it.' },
     { kind: 'new', icon: 'flash-outline', title: 'Hold the app icon', text: 'Start your next workout or log your weight straight from your Home screen.' },
+    { kind: 'new', icon: 'globe-outline', title: 'Bring your log from the web app', text: 'Settings has the steps. Online backup brings everything except photos; a backup file brings those too.' },
   ] },
   { date: '2026-12-30', title: 'A simpler workout screen', changes: [
     { kind: 'better', icon: 'list-outline', title: 'Your whole workout, open', text: 'Exercises still to come are open again. Finished ones still fold away.' },
