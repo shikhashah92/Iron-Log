@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The workout notification with its buttons in the folded view (Live.kt, Android 15 and older). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="44dp"
+    android:gravity="center_vertical" android:orientation="horizontal">
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/live_title" style="@style/TextAppearance.Compat.Notification.Title"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <Chronometer android:id="@+id/live_rest" style="@style/TextAppearance.Compat.Notification.Title"
+                android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:visibility="gone" />
+            <TextView android:id="@+id/live_text" style="@style/TextAppearance.Compat.Notification"
+                android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView android:id="@+id/live_more" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginStart="8dp"
+        android:background="@drawable/live_more" android:gravity="center" android:paddingHorizontal="12dp" android:text="+30s"
+        android:textColor="#0B7A55" android:textSize="14sp" android:textStyle="bold" android:visibility="gone" />
+    <TextView android:id="@+id/live_done" android:layout_width="wrap_content" android:layout_height="40dp" android:layout_marginStart="8dp"
+        android:background="@drawable/live_done" android:gravity="center" android:paddingHorizontal="18dp" android:text="Done"
+        android:textColor="#1D2125" android:textSize="14sp" android:textStyle="bold" android:visibility="gone" />
+</LinearLayout>

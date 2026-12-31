@@ -133,12 +133,12 @@ export function useBackup() {
   }
 
   /** Replace what's here (kept in Undo history), or start with it on first run. */
-  async function bringIn(next: { log: Log; images: Images }, title: string, done: string, reason?: string) {
+  async function bringIn(next: { log: Log; images?: Images }, title: string, done: string, reason?: string) {
     const n = next.log.profiles.length;
     const summary = `${plural(next.log.workouts.length, 'workout')} for ${n === 1 ? '1 person' : `${n} people`}`;
     if (!log) {
       if (!(await confirm(title, `This has ${summary}.`, 'Continue'))) return false;
-      await start(next);
+      await start({ log: next.log, images: next.images ?? {} });
     } else {
       const msg = `This has ${summary}. It will replace what is on this device now (${plural(log.workouts.length, 'workout')}), which is kept in Undo history so you can go back.`;
       if (!(await confirm(title, msg, 'Replace', true))) return false;

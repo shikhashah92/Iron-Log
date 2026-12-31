@@ -5,6 +5,8 @@ import { longDate, num, plural, putProfile, today, type ChallengeDef, type Joine
 import { CHALLENGES, challengeLink, challengeNum, challengeProgress, challengeUnit, readChallenge } from '../fun';
 import { useLog, useTheme } from '../store';
 import { confirm, notify } from '../io';
+import { Share } from '@capacitor/share';
+import { isNative } from '../pwa';
 import { goBack } from '../components';
 import { Blocks, EmptyArt, figure, Head, Outline, Quiet, SlabScreen, useSlab } from '../board';
 import { Button, Field, T } from '../ui';
@@ -14,6 +16,7 @@ import { space } from '../theme';
 export async function shareChallenge(d: ChallengeDef, from: string) {
   const url = challengeLink({ ...d, from });
   const text = `${from} challenges you on Uplift: ${d.name}. Up for it?`;
+  if (isNative) return void Share.share({ title: d.name, text, url }).catch(() => {}); // closed without sending
   try { if (navigator.share) { await navigator.share({ title: d.name, text, url }); return; } } catch (e) { if ((e as Error).name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(`${text} ${url}`); notify('Link copied', 'Paste it into WhatsApp or a message.'); }
   catch { notify('Here’s the link', url); }

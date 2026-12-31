@@ -109,6 +109,8 @@ export interface Workout {
   exercises: WorkoutExercise[]; active?: true; templateId?: string;
   /** In progress but paused since then: the clock stands still. */
   pausedAt?: number;
+  /** In progress: the last Done tap from its notification that's in here (Android app; see livePlan.ts). */
+  tap?: number;
   /** What the template asked for when it started (exercise and set count), to offer "update the template?" at Finish. */
   planned?: TemplateExercise[];
   /** Imported from Strong, or logged afterwards ("Past"). Absent: recorded live. */
@@ -706,7 +708,7 @@ export function finishWorkout(l: Log, id: string, markDone: boolean, now = Date.
     .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done !== false || (markDone && !isEmptySet(v, e.exerciseId, s))).map(logged) }))
     .filter((e) => e.sets.length);
   if (!exercises.length) return { log: delWorkout(l, id) };
-  const { active: _a, ...rest } = w;
+  const { active: _a, tap: _t, ...rest } = w;
   const end = Math.max(now, w.startedAt);
   // Logged after the fact (a 45-minute class entered in a minute): the workout lasted as long as its activities.
   const timed = timedMs(v, { exercises }) ?? 0;
@@ -859,6 +861,22 @@ export const setKind = (w: Workout, i: number, j: number, kind?: SetKind): Worko
 export function setLabels(sets: SetRow[]): string[] {
   let n = 0;
   return sets.map((s) => (s.kind ?? String(++n)));
+}
+
+/** "Set 2 of 4", "Warm-up" or "Drop set": which one this is, in words. */
+export const setTitle = (sets: SetRow[], j: number) =>
+  (sets[j].kind === 'W' ? 'Warm-up' : sets[j].kind === 'D' ? 'Drop set' : `Set ${setLabels(sets)[j]} of ${sets.filter((x) => !x.kind).length}`);
+/**
+ * The set to do next: the first unticked one, in order. In a superset, the partner that is a round behind comes first, so
+ * its exercises alternate. Null when every set is ticked.
+ */
+export function currentSet(w: Workout): { i: number; j: number } | null {
+  const open = w.exercises.map((e) => e.sets.findIndex((x) => x.done === false));
+  let i = open.findIndex((j) => j >= 0);
+  if (i < 0) return null;
+  const g = w.exercises[i].group;
+  if (g !== undefined) for (let k = i + 1; w.exercises[k]?.group === g; k++) if (open[k] >= 0 && open[k] < open[i]) i = k;
+  return { i, j: open[i] };
 }
 
 export function addProfile(l: Log, name: string, now = Date.now()): Log {

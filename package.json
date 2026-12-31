@@ -3,6 +3,12 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
     "@expo/vector-icons": "^15.0.2",
     "expo": "~57.0.25",
     "expo-constants": "~57.0.19",
@@ -19,6 +25,7 @@
     "react-native-web": "^0.21.2"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "@types/react": "~19.2.2",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~57.0.2",
@@ -26,6 +33,7 @@
   },
   "scripts": {
     "build:web": "expo export -p web",
+    "build:apk": "npm run build:web && cap sync android && cd android && ./gradlew assembleDebug",
     "test": "node --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "lint": "CI=1 expo lint",

@@ -6,8 +6,10 @@ import { router } from 'expo-router';
 import { useBackup } from '../backupActions';
 import { cloudAvailable } from '../cloud';
 import { GOALS, newLog, putProfile, withUnits, type Goal } from '../model';
+import { setPhonePrefs } from '../phone';
+import { copySummary, useCopyHere } from '../safetyCopy';
 import { startTour } from '../tour';
-import { isAndroid, isIOS, isStandalone, useInstall } from '../pwa';
+import { isAndroid, isIOS, isNative, isStandalone, useInstall } from '../pwa';
 import { Answer, Head, InstallSteps, Outline, Question, Quiet, SlabScreen, useSlab } from '../board';
 import { Button, Field, Gap, Segmented, T } from '../ui';
 import { sans, space } from '../theme';
@@ -24,7 +26,8 @@ const skipped = () => { try { return localStorage.getItem(SKIP_INSTALL) === '1';
  */
 export default function Welcome() {
   const { start } = useStore();
-  const { restore, modal } = useBackup();
+  const { restore, bringIn, modal } = useBackup();
+  const copy = useCopyHere(); // this phone was set up from a Google backup that had one
   const p = useSlab();
   const { c } = useTheme();
   const { canInstall, install } = useInstall();
@@ -106,13 +109,24 @@ export default function Welcome() {
         <Animated.View style={anim}>
           {step === 'name' && (
             <>
+              {copy ? <>
+                <Head title="Welcome back" rule={false} />
+                <T style={{ marginBottom: space.sm }}>Your Google backup had a copy of your log: {copySummary(copy)}. Photos aren’t in it. Bringing it back also keeps the safety copy on for this phone; you can turn it off in Settings.</T>
+                <Button title="Bring my log back" icon="refresh" style={{ minHeight: 60 }} onPress={async () => {
+                  setPhonePrefs({ safety: true, safetyAsked: true }); // first: the question would come up as soon as the log is in
+                  let done = false;
+                  try { done = await bringIn({ log: copy.log }, 'Bring your log back?', 'Welcome back'); }
+                  finally { if (!done) setPhonePrefs({ safety: undefined, safetyAsked: undefined }); }
+                }} />
+              </> : null}
               <Gap h={space.xl} />
-              <Field placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus accessibilityLabel="Your name"
+              <Field placeholder="Your name" value={name} onChangeText={setName} autoCapitalize="words" autoFocus={!isNative} accessibilityLabel="Your name"
                 onSubmitEditing={() => name.trim() && setStep('goal')} style={{ fontSize: 24, fontWeight: '800', minHeight: 64 }} returnKeyType="next" />
               <Gap h={space.md} />
               <Button title="Next" icon="arrow-forward" onPress={() => setStep('goal')} disabled={!name.trim()} style={{ minHeight: 60 }} />
-              {kept('Only on this phone. No account needed: nothing is uploaded unless you turn on Online backup later.')}
+              {kept(`Only on this phone. No account needed: nothing is uploaded unless you turn on ${isNative ? 'a backup' : 'Online backup'} later.`)}
               <Head title="Used Uplift before?" rule={false} />
+              {isNative ? <Outline title="Bring my log from the web app" icon="swap-horizontal-outline" onPress={() => router.push('/from-web')} style={{ marginBottom: space.sm }} /> : null}
               <Outline title="Restore from a backup" onPress={restore} />
               {cloudAvailable ? <Outline title="Restore from online backup" onPress={() => router.push('/online-backup')} style={{ marginTop: space.sm }} /> : null}
             </>

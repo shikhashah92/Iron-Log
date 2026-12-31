@@ -21,6 +21,10 @@ interface Store {
   /** First run: start a new log (optionally from a backup or the old app's data). */
   start(from?: { log: Log; images: Images }): Promise<void>;
   update(fn: (l: Log) => Log): void;
+  /** The log as of the last change, even before a render. */
+  latest(): Log | null;
+  /** Resolves once every change so far is on disk; rejects if it couldn't be saved. */
+  saved(): Promise<void>;
   /** Set or clear the current person's photo for an exercise. */
   setImage(exerciseId: string, uri: string | null): void;
   /** Swap in a whole log (restore / undo). The current one goes to undo history first. */
@@ -65,7 +69,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
   const persistRef = useRef(persist); // persist never changes (no deps), so the first value is the only one
-  const idle = async () => { while (q.current.drain) await q.current.drain; };
+  const latest = useCallback(() => ref.current.log, []);
+  const saved = useCallback(async () => { while (q.current.drain) await q.current.drain; if (q.current.error) throw q.current.error; }, []);
 
   const show = useCallback((l: Log | null, imgs: Images) => {
     ref.current = { log: l, images: imgs };
@@ -118,11 +123,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       show(next, nextImgs);
       persist(LOG_KEY, serialize(next));
       if (imgs) persist(IMG_KEY, JSON.stringify(imgs));
-      await idle();
-      if (q.current.error) throw q.current.error;
+      await saved();
     };
     return {
-      ready, log, images, corrupt, saveError,
+      ready, log, images, corrupt, saveError, latest, saved,
       async start(from) {
         await swap(from?.log ?? newLog(), from?.images ?? {}, 'Before start');
       },
@@ -160,7 +164,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         await swap(newLog(), {}, 'Before erase');
       },
     };
-  }, [ready, log, images, corrupt, saveError, persist, show]);
+  }, [ready, log, images, corrupt, saveError, persist, show, latest, saved]);
 
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>;
 }

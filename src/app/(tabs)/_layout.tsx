@@ -7,10 +7,12 @@ import { useStore, useTheme } from '../../store';
 import { WorkoutBar } from '../../components';
 import { MAX_WIDTH, T } from '../../ui';
 import { TourOverlay } from '../../tour';
+import { useOpenedAt } from '../../phone';
 import { stopRest, useNow, useRest } from '../../timer';
-import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
-import { useForgottenWorkout } from '../../workout';
+import { backupDue, elapsed, stopwatch, today, upNext, viewOf, type Workout } from '../../model';
+import { useForgottenWorkout, useWorkoutFlow } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
+import { useSafetyQuestion } from '../../safetyCopy';
 import { useCloud } from '../../cloud';
 import { caps, sans } from '../../theme';
 
@@ -21,6 +23,15 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
   { name: 'history', title: 'History', icon: 'stats-chart-outline', on: 'stats-chart' },
   { name: 'me', title: 'Me', icon: 'person-circle-outline', on: 'person-circle' },
 ];
+
+const openLive = () => { if (!location.pathname.endsWith('/active')) router.push('/active'); };
+
+/** From a notification or the icon's shortcuts: the screen it's about. */
+const openAt = (screen: string) => {
+  if (screen === 'active') openLive();
+  else if (screen === 'home') router.dismissTo('/');
+  else if ((screen === 'weigh-in' || screen === 'weigh-ins') && !location.pathname.endsWith(`/${screen}`)) router.push(`/${screen}`);
+};
 
 export default function TabsLayout() {
   const { c } = useTheme();
@@ -36,7 +47,15 @@ export default function TabsLayout() {
   useEffect(() => { if (pending) router.push({ pathname: '/about', params: { first: '1' } }); }, [pending]);
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
+  const { start } = useWorkoutFlow();
+  useOpenedAt((screen) => {
+    if (pending) return; // setup comes first
+    if (screen !== 'start') openAt(screen);
+    else if (live) openLive();
+    else start(upNext(viewOf(log!), today()).templateId);
+  });
   useForgottenWorkout();
+  useSafetyQuestion(['/', '/workout', '/history', '/me'].includes(usePathname()) && !pending);
   // Data "Start fresh" set aside because it wouldn't open: offer it back once this version can read it.
   useEffect(() => { if (!pending) offerUnreadable(replace).catch(() => {}); }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
   // A challenge link that arrived before setup (see the root layout): open it now.

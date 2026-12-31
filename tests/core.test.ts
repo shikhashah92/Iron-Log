@@ -11,6 +11,9 @@ import { decryptEnvelope, deriveKey, encryptWithKey, isEnvelope, newSalt } from 
 import { BUILT_IN, STARTERS } from '../src/exercises.ts';
 import { LATEST, RELEASES } from '../src/whatsNew.ts';
 import { newBundle } from '../src/pwa.ts';
+import { restPlan } from '../src/restPlan.ts';
+import { applyWeighTaps, reminders, stillTraining } from '../src/reminders.ts';
+import { applySetTaps, livePlan, type SetTap } from '../src/livePlan.ts';
 
 const bench = 'bench-press-bb', row = 'bb-bent-row';
 const at = (day: string, time = '07:00') => new Date(`${day}T${time}:00`).getTime();
@@ -1322,4 +1325,91 @@ test('charts: round axis steps, week names, one unit per lift, and your best', a
   day('2026-01-05', 'pull-up', [{ w: 10, r: 5 }]);
   assert.equal(plotOf(viewOf(l), 'pull-up').unit, 'kg');
   assert.deepEqual(bestOf(viewOf(l), 'pull-up'), { value: '+10', unit: 'kg × 5', date: '2026-01-05' });
+});
+
+test('rest alerts: one per step, each at the moment that step ends', () => {
+  assert.deepEqual(restPlan(0, 'Rest', []), []);
+  assert.deepEqual(restPlan(90_000, 'Rest', []), [{ at: 90_000, title: 'Rest over', body: 'Time for your next set.' }]);
+  const holds = restPlan(30_000, 'Hold 1', [{ secs: 10, label: 'Rest' }, { secs: 30, label: 'Hold 2' }]);
+  assert.deepEqual(holds.map((a) => [a.at, a.title, a.body]), [[30_000, 'Hold 1: done', 'Next: Rest'], [40_000, 'Rest over', 'Next: Hold 2'], [70_000, 'Hold 2: done', 'All done.']]);
+});
+
+test('workout notification: every set left, worked out ahead, matches ticking them one by one', () => {
+  let l = putTemplate(sample(), { id: 't1', name: 'Push', exercises: [{ exerciseId: bench, group: 1 }, { exerciseId: 'push-up', sets: 2, group: 1 }, { exerciseId: row }] });
+  l = startWorkout(l, 't1', at(D2));
+  const plan = livePlan(l)!;
+  assert.deepEqual(plan.steps.map((s) => [s.i, s.j, s.text, s.rest, s.can]), [
+    [0, 0, '20 kg × 10', 0, true], [1, 0, 'BW × 20', 90, true], // a superset: rest only after its last exercise
+    [0, 1, '60 kg × 8', 0, true], [1, 1, 'BW × 20', 90, true], [0, 2, '62.5 kg × 6', 0, true],
+    [2, 0, 'Open Uplift to enter this set', 0, false]], 'stops at a set with no numbers: what follows depends on it');
+  assert.match(plan.steps[0].title, / · Warm-up$/);
+  assert.match(plan.steps[2].title, / · Set 1 of 2$/);
+  assert.equal(livePlan(sample()), null, 'no workout, no notification');
+});
+
+test('Done taps from the notification go into the log exactly once', () => {
+  let l = startWorkout(putTemplate(sample(), { id: 't1', name: 'Push', exercises: [{ exerciseId: bench }] }), 't1', at(D2));
+  const plan = livePlan(l)!, t0 = at(D2, '07:05');
+  const taps: SetTap[] = plan.steps.slice(0, 2).map((s, k) => ({ at: t0 + k * 1000, kind: 'set', workoutId: plan.workoutId, exerciseId: s.exerciseId, i: s.i, j: s.j, w: s.w, r: s.r }));
+  const done = (x: Log) => active(x).exercises[0].sets.filter((s) => s.done !== false).length;
+  const once = applySetTaps(l, taps);
+  assert.equal(done(once), 2);
+  assert.equal(active(once).updatedAt, t0 + 1000, 'changed when it was tapped');
+  assert.equal(applySetTaps(once, taps), once, 'handed over again: nothing');
+  // The crash that matters: saved, but the phone never heard. Then the set is unticked in the app, and the taps come back.
+  const reloaded = parseBackup(serialize(once)).log;
+  const undone = putWorkout(reloaded, toggleDone(active(reloaded), 0, 1).workout);
+  assert.equal(done(applySetTaps(undone, taps)), 1, 'still once, even though the set is open again');
+  assert.equal(done(applySetTaps(applySetTaps(l, taps.slice(0, 1)), taps)), 2, 'half taken in before: the other half still lands');
+  // A set ticked in the app meanwhile stays ticked, never flipped back.
+  assert.equal(done(applySetTaps(putWorkout(l, toggleDone(active(l), 0, 0).workout), taps.slice(0, 1))), 1);
+  // The set it showed was deleted: the one that moved into its place is not logged for it. One that only moved up still is.
+  const cut = (j: number) => putWorkout(l, delSetFrom(active(l), 0, j));
+  assert.equal(done(applySetTaps(cut(0), taps.slice(0, 1))), 0);
+  assert.equal(active(applySetTaps(cut(0), taps.slice(1, 2))).exercises[0].sets[0].done, undefined);
+  // Tapped in an older version, which didn't save the numbers: its place decides, and a place that's gone changes nothing.
+  const old = (j: number): SetTap[] => [{ ...taps[0], j, w: undefined, r: undefined }];
+  assert.equal(done(applySetTaps(l, old(0))), 1);
+  assert.equal(done(applySetTaps(l, old(9))), 0);
+  // Exercises swapped round before the taps came in: they follow the exercise. A workout that's gone is left alone.
+  l = putWorkout(l, addExercises(active(l), viewOf(l), [row]));
+  assert.equal(applySetTaps(putWorkout(l, moveExercise(active(l), 0, 1)), taps).workouts.at(-1)!.exercises[1].sets.filter((s) => s.done !== false).length, 2);
+  const gone = { ...l, workouts: [] };
+  assert.equal(applySetTaps(gone, taps), gone);
+  assert.ok(!('tap' in finishWorkout(once, plan.workoutId, false).workout!), 'the mark goes when the workout is finished');
+});
+
+test('reminders: only what is still to do, one a day, and they run out by themselves', () => {
+  // 2026-09-01 is a Tuesday. Trains Mon / Wed / Fri at 18:00, weighs in 3 times a week.
+  const base = (every: 'daily' | '3x' | 'weekly' | 'off' = 'off') => { const l = newLog('Asha', 1); return putProfile(l, l.profiles[0].id, { trainDays: [0, 2, 4], trainTime: '18:00', weighEvery: every }); };
+  const when = (l: Log, on: object, now: number) => reminders(l, on, now).map((r) => `${new Date(r.at).toLocaleDateString('sv')} ${new Date(r.at).toTimeString().slice(0, 5)} ${r.title}${r.weigh ? ' +kg' : ''}`);
+  const now = at('2026-09-01', '12:00');
+  assert.deepEqual(when(base('3x'), {}, now), [], 'nothing until it is turned on');
+  assert.deepEqual(when(base(), { train: true }, now), ['02', '04', '07', '09', '11', '14'].map((d) => `2026-09-${d} 18:00 Training day`));
+  // Trained already that day (even if still going): no reminder that day, the rest stay.
+  assert.equal(when(startWorkout(base(), undefined, at('2026-09-02', '08:00')), { train: true }, at('2026-09-02', '09:00'))[0], '2026-09-04 18:00 Training day');
+  // Both due: one, at the training time, with the weight in it. Otherwise the weigh-in has its own morning.
+  const both = when(base('daily'), { train: true, weigh: true }, now);
+  assert.deepEqual(both.slice(0, 2), ['2026-09-02 18:00 Training day +kg', '2026-09-03 07:30 Weigh-in due +kg']);
+  assert.equal(new Set(both.map((x) => x.slice(0, 10))).size, both.length, 'never two on one day');
+  // Weekly and never answered: twice in two weeks, not every day.
+  assert.deepEqual(when(base('weekly'), { weigh: true }, now), ['2026-09-02 07:30 Weigh-in due +kg', '2026-09-09 07:30 Weigh-in due +kg']);
+  const weighed = putWeighIn(base('weekly'), { id: 'b1', date: '2026-09-01', weight: 80, at: now });
+  assert.equal(when(weighed, { weigh: true }, now)[0], '2026-09-08 07:30 Weigh-in due +kg');
+  const l = startWorkout(base(), undefined, now);
+  assert.equal(stillTraining(l, {})!.at, now + 3600_000);
+  assert.equal(stillTraining(l, { stillOff: true }), null);
+  assert.equal(stillTraining(base(), {}), null);
+});
+
+test('a weight typed in a reminder is one weigh-in for the right person, however often it is handed over', () => {
+  let l = newLog('Asha', 1);
+  const asha = l.profiles[0].id;
+  l = addProfile(l, 'Ben'); // Ben is using the app when Asha's answer comes in
+  const tap = { at: at(D1), kind: 'weigh' as const, profileId: asha, weight: 180 / 2.20462262 };
+  const next = applyWeighTaps(applyWeighTaps(l, [tap]), [tap]);
+  assert.deepEqual(next.weighIns, [{ id: `b_tap${tap.at}`, date: D1, weight: 81.65, at: tap.at, profileId: asha }]);
+  assert.equal(next.settings.currentProfileId, l.settings.currentProfileId);
+  assert.equal(parseBackup(serialize(next)).log.weighIns.length, 1);
+  assert.equal(applyWeighTaps(l, [{ ...tap, profileId: 'gone' }]), l);
 });
