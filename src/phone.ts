@@ -1,6 +1,6 @@
 // The Android app's own native part (android/app/.../Phone.kt): the workout notification, and whatever is tapped or typed in
 // a notification while this page is asleep. On the web nothing here does anything.
-import { useEffect, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { App } from '@capacitor/app';
 import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { applySetTaps, livePlan, type LivePlan, type SetTap } from './livePlan';
@@ -96,12 +96,14 @@ export function usePhone() {
 
 /** Opened from a notification or an icon shortcut: `go` gets where to ("active"). */
 export function useOpenedAt(go: (screen: string) => void) {
+  const latest = useRef(go);
+  useEffect(() => { latest.current = go; });
   useEffect(() => {
     if (!isNative) return;
-    const open = (url?: string) => { if (url?.startsWith('uplift://')) go(url.slice(9)); };
+    const open = (url?: string) => { if (url?.startsWith('uplift://')) latest.current(url.slice(9)); };
     App.getLaunchUrl().then((u) => { if (!launched) { launched = true; open(u?.url); } }, () => {});
     const sub = App.addListener('appUrlOpen', (e) => { launched = true; open(e.url); });
     return () => { sub.then((s) => s.remove()); };
-  }, [go]);
+  }, []);
 }
 let launched = false; // the address the app was started with counts once

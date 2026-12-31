@@ -10,8 +10,8 @@ import { TourOverlay } from '../../tour';
 import { useOpenedAt } from '../../phone';
 import { useRestAlertTap } from '../../restAlerts';
 import { stopRest, useNow, useRest } from '../../timer';
-import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
-import { useForgottenWorkout } from '../../workout';
+import { backupDue, elapsed, stopwatch, today, upNext, viewOf, type Workout } from '../../model';
+import { useForgottenWorkout, useWorkoutFlow } from '../../workout';
 import { offerUnreadable } from '../../backupActions';
 import { useSafetyQuestion } from '../../safetyCopy';
 import { useCloud } from '../../cloud';
@@ -27,11 +27,11 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
 
 const openLive = () => { if (!location.pathname.endsWith('/active')) router.push('/active'); };
 
-/** From a notification: the screen it's about. */
+/** From a notification or the icon's shortcuts: the screen it's about. */
 const openAt = (screen: string) => {
   if (screen === 'active') openLive();
   else if (screen === 'home') router.dismissTo('/');
-  else if (screen === 'weigh-in' || screen === 'weigh-ins') router.push(`/${screen}`);
+  else if ((screen === 'weigh-in' || screen === 'weigh-ins') && !location.pathname.endsWith(`/${screen}`)) router.push(`/${screen}`);
 };
 
 export default function TabsLayout() {
@@ -49,7 +49,13 @@ export default function TabsLayout() {
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
   useRestAlertTap(openLive);
-  useOpenedAt(openAt);
+  const { start } = useWorkoutFlow();
+  useOpenedAt((screen) => {
+    if (pending) return; // setup comes first
+    if (screen !== 'start') openAt(screen);
+    else if (live) openLive();
+    else start(upNext(viewOf(log!), today()).templateId);
+  });
   useForgottenWorkout();
   useSafetyQuestion(['/', '/workout', '/history', '/me'].includes(usePathname()) && !pending);
   // Data "Start fresh" set aside because it wouldn't open: offer it back once this version can read it.

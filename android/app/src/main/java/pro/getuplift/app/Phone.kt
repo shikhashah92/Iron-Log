@@ -8,6 +8,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationManagerCompat
@@ -20,7 +23,10 @@ import com.getcapacitor.annotation.CapacitorPlugin
 /** The page's way in (src/phone.ts). */
 @CapacitorPlugin(name = "Phone")
 class PhonePlugin : Plugin() {
-    override fun load() { Taps.listener = { notifyListeners("acted", JSObject()) } }
+    override fun load() {
+        Taps.listener = { notifyListeners("acted", JSObject()) }
+        Phone.shortcuts(context)
+    }
     override fun handleOnDestroy() { Taps.listener = null }
 
     /** Everything tapped and not yet in the log, and where the rest stands. */
@@ -74,7 +80,15 @@ object Phone {
 
     /** Open the app at a screen; src/phone.ts reads the address. */
     fun open(c: Context, screen: String): PendingIntent = PendingIntent.getActivity(c, 0,
-        Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("uplift://$screen")), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        at(c, screen), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    private fun at(c: Context, screen: String) = Intent(c, MainActivity::class.java).setAction(Intent.ACTION_VIEW).setData(Uri.parse("uplift://$screen"))
+
+    /** Hold the app icon. Set from code, not a file, so they carry the right app id in test and release builds alike. */
+    fun shortcuts(c: Context) {
+        fun item(screen: String, label: String, icon: Int) = ShortcutInfo.Builder(c, screen).setShortLabel(label).setIcon(Icon.createWithResource(c, icon)).setIntent(at(c, screen)).build()
+        c.getSystemService(ShortcutManager::class.java).dynamicShortcuts = listOf(
+            item("start", "Start next workout", R.drawable.ic_shortcut_start), item("weigh-in", "Log weight", R.drawable.ic_shortcut_weight))
+    }
 
     /** Ring at a time (0: don't), to the second if Android allows it. Works with the phone asleep. */
     fun alarm(c: Context, ring: PendingIntent, at: Long) {

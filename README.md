@@ -43,11 +43,10 @@ phone locked (`src/restAlerts.ts`), saving and sharing files (`src/io.ts`), and 
 The workout notification is our own Kotlin (`android/app/src/main/java/pro/getuplift/app/`): the page works out every set ahead
 (`src/livePlan.ts`) and hands them over, so Done and +30s work with the page asleep or the app killed. Each tap is saved
 natively first, then put in the log exactly once when the page runs (`src/phone.ts`); the log keeps the number of the last one it took.
-Reminders are planned two weeks ahead from the log
-(`src/reminders.ts`) and rung by `Reminders.kt`; a weight typed in one goes the same way as a tap.
-Android's own
-backup may take one file only (`res/xml/data_extraction_rules.xml`), and it's written only if the person says yes: a copy
-of the log without photos (`src/safetyCopy.ts`). Needs Java 21 and Android SDK platform 37.
+Reminders are planned two weeks ahead from the log (`src/reminders.ts`) and rung by `Reminders.kt`; a weight typed in one goes
+the same way as a tap. Notifications and the icon's shortcuts open the app at `uplift://<screen>` (`openAt` in `src/app/(tabs)/_layout.tsx`).
+Android's own backup may take one file only (`res/xml/data_extraction_rules.xml`), and it's written only if the person says yes: a
+copy of the log without photos (`src/safetyCopy.ts`). Needs Java 21 and Android SDK platform 37.
 
 ```bash
 npm run build:apk        # android/app/build/outputs/apk/debug/app-debug.apk
