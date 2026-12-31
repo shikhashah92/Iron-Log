@@ -31,7 +31,7 @@ The workflow copies `index.html` to `404.html` so deep links work. **One-time se
 Source: GitHub Actions**.
 
 **Every user-facing change adds a card to `src/whatsNew.ts`** in the same PR (newest release first, one per date). It
-feeds Settings → What’s new and the one-time Home card.
+feeds Settings → What’s new and the one-time Home card. `android: true` shows it only in the Android app.
 
 If the repo is renamed, change `experiments.baseUrl` in `app.json` and the path check in `tests/core.test.ts`.
 
@@ -39,6 +39,9 @@ If the repo is renamed, change `experiments.baseUrl` in `app.json` and the path 
 
 `android/` is a [Capacitor](https://capacitorjs.com) app with the web build inside the APK. Native parts: rest alerts that sound with the
 phone locked (`src/restAlerts.ts`), saving and sharing files (`src/io.ts`), and the back button (`src/app/_layout.tsx`).
+The workout notification is our own Kotlin (`android/app/src/main/java/pro/getuplift/app/`): the page works out every set ahead
+(`src/livePlan.ts`) and hands them over, so Done and +30s work with the page asleep or the app killed. Each tap is saved
+natively first, then put in the log exactly once when the page runs (`src/phone.ts`); the log keeps the number of the last one it took.
 Android's own cloud backup is off, so nothing leaves the phone by itself. Needs Java 21 and Android SDK platform 37.
 
 ```bash

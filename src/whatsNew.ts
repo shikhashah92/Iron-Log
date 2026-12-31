@@ -1,11 +1,16 @@
 // What's new: every release, newest first. Add an entry with each user-facing change (the Home card shows the top one).
 import type Ionicons from '@expo/vector-icons/Ionicons';
+import { Capacitor } from '@capacitor/core';
 
 export type ChangeKind = 'new' | 'better' | 'fixed';
 export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap; title: string; text: string }
-export interface Release { date: string; title: string; changes: Change[] }
+/** `android`: only about the Android app, so only shown there. */
+export interface Release { date: string; title: string; changes: Change[]; android?: true }
 
-export const RELEASES: Release[] = [
+const ALL: Release[] = [
+  { date: '2026-12-31', title: 'Made for your Android phone', android: true, changes: [
+    { kind: 'new', icon: 'phone-portrait-outline', title: 'Log sets from the lock screen', text: 'Your next set waits there during a workout. Tap Done to log it as shown and start your rest, or +30s for a longer one. Turn it off in Settings.' },
+  ] },
   { date: '2026-12-30', title: 'A simpler workout screen', changes: [
     { kind: 'better', icon: 'list-outline', title: 'Your whole workout, open', text: 'Exercises still to come are open again. Finished ones still fold away.' },
     { kind: 'better', icon: 'checkmark-done-outline', title: 'Tick sets in the list', text: 'The Log set panel at the bottom is gone. The rest timer still shows there, and Finish is at the end of your workout.' },
@@ -145,5 +150,6 @@ export const RELEASES: Release[] = [
     { kind: 'new', icon: 'flash-outline', title: 'Iron Log begins', text: 'The first version: log your lifts, set by set, from your phone.' },
   ] },
 ];
+export const RELEASES = ALL.filter((r) => !r.android || Capacitor.isNativePlatform());
 export const LATEST = RELEASES[0].date;
 

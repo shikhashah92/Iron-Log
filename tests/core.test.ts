@@ -12,6 +12,7 @@ import { BUILT_IN, STARTERS } from '../src/exercises.ts';
 import { LATEST, RELEASES } from '../src/whatsNew.ts';
 import { newBundle } from '../src/pwa.ts';
 import { restPlan } from '../src/restPlan.ts';
+import { applySetTaps, livePlan, type SetTap } from '../src/livePlan.ts';
 
 const bench = 'bench-press-bb', row = 'bb-bent-row';
 const at = (day: string, time = '07:00') => new Date(`${day}T${time}:00`).getTime();
@@ -1330,4 +1331,41 @@ test('rest alerts: one per step, each at the moment that step ends', () => {
   assert.deepEqual(restPlan(90_000, 'Rest', []), [{ at: 90_000, title: 'Rest over', body: 'Time for your next set.' }]);
   const holds = restPlan(30_000, 'Hold 1', [{ secs: 10, label: 'Rest' }, { secs: 30, label: 'Hold 2' }]);
   assert.deepEqual(holds.map((a) => [a.at, a.title, a.body]), [[30_000, 'Hold 1: done', 'Next: Rest'], [40_000, 'Rest over', 'Next: Hold 2'], [70_000, 'Hold 2: done', 'All done.']]);
+});
+
+test('workout notification: every set left, worked out ahead, matches ticking them one by one', () => {
+  let l = putTemplate(sample(), { id: 't1', name: 'Push', exercises: [{ exerciseId: bench, group: 1 }, { exerciseId: 'push-up', sets: 2, group: 1 }, { exerciseId: row }] });
+  l = startWorkout(l, 't1', at(D2));
+  const plan = livePlan(l)!;
+  assert.deepEqual(plan.steps.map((s) => [s.i, s.j, s.text, s.rest, s.can]), [
+    [0, 0, '20 kg × 10', 0, true], [1, 0, 'BW × 20', 90, true], // a superset: rest only after its last exercise
+    [0, 1, '60 kg × 8', 0, true], [1, 1, 'BW × 20', 90, true], [0, 2, '62.5 kg × 6', 0, true],
+    [2, 0, 'Open Uplift to enter this set', 0, false]], 'stops at a set with no numbers: what follows depends on it');
+  assert.match(plan.steps[0].title, / · Warm-up$/);
+  assert.match(plan.steps[2].title, / · Set 1 of 2$/);
+  assert.equal(livePlan(sample()), null, 'no workout, no notification');
+});
+
+test('Done taps from the notification go into the log exactly once', () => {
+  let l = startWorkout(putTemplate(sample(), { id: 't1', name: 'Push', exercises: [{ exerciseId: bench }] }), 't1', at(D2));
+  const plan = livePlan(l)!, t0 = at(D2, '07:05');
+  const taps: SetTap[] = plan.steps.slice(0, 2).map((s, k) => ({ at: t0 + k * 1000, kind: 'set', workoutId: plan.workoutId, exerciseId: s.exerciseId, i: s.i, j: s.j }));
+  const done = (x: Log) => active(x).exercises[0].sets.filter((s) => s.done !== false).length;
+  const once = applySetTaps(l, taps);
+  assert.equal(done(once), 2);
+  assert.equal(active(once).updatedAt, t0 + 1000, 'changed when it was tapped');
+  assert.equal(applySetTaps(once, taps), once, 'handed over again: nothing');
+  // The crash that matters: saved, but the phone never heard. Then the set is unticked in the app, and the taps come back.
+  const reloaded = parseBackup(serialize(once)).log;
+  const undone = putWorkout(reloaded, toggleDone(active(reloaded), 0, 1).workout);
+  assert.equal(done(applySetTaps(undone, taps)), 1, 'still once, even though the set is open again');
+  assert.equal(done(applySetTaps(applySetTaps(l, taps.slice(0, 1)), taps)), 2, 'half taken in before: the other half still lands');
+  // A set ticked in the app meanwhile stays ticked, never flipped back.
+  assert.equal(done(applySetTaps(putWorkout(l, toggleDone(active(l), 0, 0).workout), taps.slice(0, 1))), 1);
+  // Exercises swapped round before the taps came in: they follow the exercise. A workout that's gone is left alone.
+  l = putWorkout(l, addExercises(active(l), viewOf(l), [row]));
+  assert.equal(applySetTaps(putWorkout(l, moveExercise(active(l), 0, 1)), taps).workouts.at(-1)!.exercises[1].sets.filter((s) => s.done !== false).length, 2);
+  const gone = { ...l, workouts: [] };
+  assert.equal(applySetTaps(gone, taps), gone);
+  assert.ok(!('tap' in finishWorkout(once, plan.workoutId, false).workout!), 'the mark goes when the workout is finished');
 });

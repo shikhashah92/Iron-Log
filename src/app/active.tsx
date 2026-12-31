@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { elapsed, getEx, setLabels, setTimes, stopwatch, togglePause, type Workout } from '../model';
+import { currentSet, elapsed, getEx, setTimes, setTitle, stopwatch, togglePause, type Workout } from '../model';
 import { DateTimeField } from '../DateField';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLog, useTheme } from '../store';
 import { adjustRest, stopRest, useNow, useRest, useRestLabel, useRestTotal } from '../timer';
 import { ask, menu } from '../io';
 import { goBack } from '../components';
-import { currentSet, useEditWorkout, useWorkoutFlow, WorkoutEditor } from '../workout';
+import { useEditWorkout, useWorkoutFlow, WorkoutEditor } from '../workout';
 import { Button, Gap, IconButton, MAX_WIDTH, Screen, T } from '../ui';
 import { caps, space } from '../theme';
 
@@ -113,7 +113,7 @@ function RestTimer({ w }: { w: Workout }) {
   if (rest === null) return null;
   const at = currentSet(w);
   const e = at ? w.exercises[at.i] : undefined, set = at && e ? e.sets[at.j] : undefined, ex = e ? getEx(v, e.exerciseId) : undefined;
-  const what = at && e && set && ex ? `${set.kind === 'W' ? 'Warm-up' : set.kind === 'D' ? 'Drop set' : `Set ${setLabels(e.sets)[at.j]} of ${e.sets.filter((x) => !x.kind).length}`} · ${ex.name}` : '';
+  const what = at && e && set && ex ? `${setTitle(e.sets, at.j)} · ${ex.name}` : '';
   const small = (title: string, onPress: () => void, a11y: string, flex?: number) => (
     <Pressable accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress}
       style={({ pressed }) => ({ flex, minWidth: 64, height: 52, borderRadius: 12, backgroundColor: flex ? 'transparent' : c.slabSoft, borderWidth: flex ? 2 : 0, borderColor: c.onSlab, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>

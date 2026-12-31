@@ -16,7 +16,24 @@ let handle: ReturnType<typeof setInterval> | null = null;
 const listeners = new Set<() => void>();
 
 /** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. */
-const mirror = () => setRestAlerts(restPlan(endsAt, label, queue));
+const mirror = () => {
+  const own = sink?.(label === 'Rest' ? endsAt : 0) && label === 'Rest';
+  setRestAlerts(own ? [] : restPlan(endsAt, label, queue));
+};
+/** The workout notification (src/phone.ts): it takes a rest's end, and says whether it will sound the alert itself. */
+let sink: ((endsAt: number) => boolean) | null = null;
+export const setRestSink = (f: typeof sink) => { sink = f; };
+/** The phone started or moved a rest while this page was asleep: count along. A timed hold is left alone. */
+export function followRest(at: number) {
+  const now = Date.now();
+  if (at > now) {
+    if (label !== 'Rest' || !endsAt) total = 0;
+    endsAt = at; label = 'Rest'; queue = []; onEnd = null; doneAt = 0;
+    total = Math.max(total, Math.ceil((at - now) / 1000));
+    handle ??= setInterval(tick, 250);
+  } else if (label === 'Rest' && endsAt > now) endsAt = 0;
+  tick();
+}
 /** Take a finished rest's alert down only once someone is looking: this page can run on for a while behind a locked screen. */
 const seen = () => { if (!endsAt && document.visibilityState === 'visible') mirror(); };
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', seen);

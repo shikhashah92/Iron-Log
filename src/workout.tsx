@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {
-  addSetTo, addWarmups, elapsed, fmtDur, lastNote, leaveSuperset, pace, restsAfter, setNote, supersetWithNext, warmupsFor, delSetFrom, differsFromTemplate, duration, finishWorkout, fmtSet, getEx, INTENSITIES, isForgotten, isTimed, lastEntry, moveExercise, num, plural, putSetBack, putTemplate,
+  addSetTo, addWarmups, currentSet, elapsed, fmtDur, lastNote, leaveSuperset, pace, restsAfter, setNote, supersetWithNext, warmupsFor, delSetFrom, differsFromTemplate, duration, finishWorkout, fmtSet, getEx, INTENSITIES, isForgotten, isTimed, lastEntry, moveExercise, num, plural, putSetBack, putTemplate,
   putWorkout, removeExercise, repeatWorkout, swapAlt, setKind, setLabels, setRpe, setTime, setValue, startWorkout, templateFrom, today, toggleDone, inUnit, isEmptySet, twoDb,
   type Log, type SetRow, type WeightUnit, type Workout,
 } from './model';
@@ -83,19 +83,6 @@ export function useWorkoutFlow() {
   }
 
   return { start, finish, cancel };
-}
-
-/**
- * The set to do next: the first unticked one, in order. In a superset, the partner that is a round behind comes first, so
- * its exercises alternate. Null when every set is ticked.
- */
-export function currentSet(w: Workout): { i: number; j: number } | null {
-  const open = w.exercises.map((e) => e.sets.findIndex((x) => x.done === false));
-  let i = open.findIndex((j) => j >= 0);
-  if (i < 0) return null;
-  const g = w.exercises[i].group;
-  if (g !== undefined) for (let k = i + 1; w.exercises[k]?.group === g; k++) if (open[k] >= 0 && open[k] < open[i]) i = k;
-  return { i, j: open[i] };
 }
 
 /** Tick or untick a set, from its row. A ticked lifting set starts the rest timer. */

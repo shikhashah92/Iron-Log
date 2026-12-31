@@ -57,7 +57,7 @@ export async function offerRestAlerts(): Promise<boolean> {
   if (!isNative) return false;
   try { if (localStorage.getItem(ASKED)) return false; localStorage.setItem(ASKED, '1'); } catch { return false; }
   if (await restAlertState() === 'on') return false;
-  const yes = await choose('Hear it when rest is over?', 'Uplift can alert you even with the phone locked. The alert is set on this phone; nothing is sent anywhere.', 'Turn on alerts', 'Not now');
+  const yes = await choose('Hear it when rest is over?', 'Uplift can alert you even with the phone locked, and show your next set on the lock screen with a Done button. It all happens on this phone; nothing is sent anywhere.', 'Turn on alerts', 'Not now');
   return yes && await turnOnRestAlerts() !== 'off';
 }
 

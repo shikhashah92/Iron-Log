@@ -14,6 +14,7 @@ import { BASE, isAndroid, isIOS, isNative, isStandalone, useInstall } from '../p
 import { Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
 import { goBack } from '../components';
 import { Head } from '../board';
+import { setLockScreen, useLockScreen } from '../phone';
 import { useRestAlerts } from '../restAlerts';
 import { startTour } from '../tour';
 import { space } from '../theme';
@@ -52,6 +53,7 @@ export default function Settings() {
   const s = log.settings;
   const backup = useBackup();
   const alerts = useRestAlerts();
+  const lockScreen = useLockScreen();
   const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
@@ -114,6 +116,8 @@ export default function Settings() {
         <T v="small" style={{ marginTop: space.sm }}>Starts when you tick a set as done.</T>
         {alerts.state ? <Row left={icon('notifications-outline')} title="Rest alerts" right={alerts.state === 'on' ? undefined : chevron} onPress={alerts.state === 'on' ? undefined : alerts.turnOn}
           subtitle={{ on: 'On, even with the phone locked', late: 'On, but Android may delay them. Tap to fix.', off: 'Off. Tap to hear when rest is over.' }[alerts.state]} /> : null}
+        {alerts.state && alerts.state !== 'off' ? <Row left={icon('phone-portrait-outline')} title="Workout on the lock screen" onPress={() => setLockScreen(!lockScreen)}
+          subtitle={lockScreen ? 'On: your next set, with Done and +30s. Tap to turn off.' : 'Off. Tap to log sets without unlocking.'} /> : null}
         {name('Units')}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}><Segmented value={units.weight} onChange={(weight) => update((l) => withUnits(l, { ...units, weight }))} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>

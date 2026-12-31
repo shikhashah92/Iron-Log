@@ -7,6 +7,7 @@ import { useStore, useTheme } from '../../store';
 import { WorkoutBar } from '../../components';
 import { MAX_WIDTH, T } from '../../ui';
 import { TourOverlay } from '../../tour';
+import { useOpenedAt } from '../../phone';
 import { useRestAlertTap } from '../../restAlerts';
 import { stopRest, useNow, useRest } from '../../timer';
 import { backupDue, elapsed, stopwatch, type Workout } from '../../model';
@@ -25,6 +26,8 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
 
 const openLive = () => { if (!location.pathname.endsWith('/active')) router.push('/active'); };
 
+const openAt = (screen: string) => { if (screen === 'active') openLive(); };
+
 export default function TabsLayout() {
   const { c } = useTheme();
   const p = { bg: c.slab, soft: c.slabSoft, text: c.onSlab, muted: c.slabMuted, mint: c.brand };
@@ -40,6 +43,7 @@ export default function TabsLayout() {
   // The rest timer belongs to the workout in progress: once it's saved, discarded or deleted, the timer goes too.
   useEffect(() => { if (!live) stopRest(); }, [live]);
   useRestAlertTap(openLive);
+  useOpenedAt(openAt);
   useForgottenWorkout();
   // Data "Start fresh" set aside because it wouldn't open: offer it back once this version can read it.
   useEffect(() => { if (!pending) offerUnreadable(replace).catch(() => {}); }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps

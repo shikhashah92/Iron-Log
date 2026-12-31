@@ -11,6 +11,7 @@ import { confirm, notify, saveFile } from '../io';
 import { Button, Gap, Screen, T } from '../ui';
 import { DialogHost } from '../dialog';
 import { useDailyOnlineBackup } from '../backupActions';
+import { usePhone } from '../phone';
 
 /** Shown if stored data fails validation: never a dead end, never silently overwritten. */
 function Recovery() {
@@ -61,6 +62,7 @@ function Root() {
   const { c, dark } = useTheme();
   useDailyOnlineBackup();
   useBackButton();
+  usePhone();
   useEffect(() => {
     document.body.style.backgroundColor = c.bg;
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
