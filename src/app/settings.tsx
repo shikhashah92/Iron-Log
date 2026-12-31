@@ -14,8 +14,8 @@ import { BASE, isAndroid, isIOS, isNative, isStandalone, useInstall } from '../p
 import { Gap, Header, IconButton, Row, Screen, Segmented, T } from '../ui';
 import { goBack } from '../components';
 import { Head } from '../board';
-import { setLockScreen, useLockScreen } from '../phone';
-import { useRestAlerts } from '../restAlerts';
+import { setPhonePrefs, usePhonePrefs } from '../phone';
+import { allowNotifications, useRestAlerts } from '../restAlerts';
 import { startTour } from '../tour';
 import { space } from '../theme';
 
@@ -53,7 +53,7 @@ export default function Settings() {
   const s = log.settings;
   const backup = useBackup();
   const alerts = useRestAlerts();
-  const lockScreen = useLockScreen();
+  const phone = usePhonePrefs();
   const cloud = useCloud();
   const { canInstall, install } = useInstall();
   const chevron = <Ionicons name="chevron-forward" size={20} color={c.muted} />;
@@ -86,6 +86,12 @@ export default function Settings() {
     if (pick === null) return;
     const weighEvery = opts[pick][0];
     update((l) => putProfile(l, v.profile.id, { weighEvery }));
+    if (isNative) { // its own notification, where you can type the weight: no calendar needed
+      const on = weighEvery !== 'off' && await allowNotifications();
+      setPhonePrefs({ weigh: on || undefined });
+      if (on) notify('Weigh-in reminders are on', `${opts[pick][1]}, at 7:30 in the morning when one is due. Type your weight right in the notification.`);
+      return;
+    }
     // Home shows "Weigh-in due"; a calendar event is what actually notifies.
     if (weighEvery !== 'off' && await confirm('Add it to your calendar?', 'Uplift shows “Weigh-in due” on Home. A repeating calendar event gets you a notification too.', 'Add to calendar')) addReminder(weighEvery);
   }
@@ -116,8 +122,8 @@ export default function Settings() {
         <T v="small" style={{ marginTop: space.sm }}>Starts when you tick a set as done.</T>
         {alerts.state ? <Row left={icon('notifications-outline')} title="Rest alerts" right={alerts.state === 'on' ? undefined : chevron} onPress={alerts.state === 'on' ? undefined : alerts.turnOn}
           subtitle={{ on: 'On, even with the phone locked', late: 'On, but Android may delay them. Tap to fix.', off: 'Off. Tap to hear when rest is over.' }[alerts.state]} /> : null}
-        {alerts.state && alerts.state !== 'off' ? <Row left={icon('phone-portrait-outline')} title="Workout on the lock screen" onPress={() => setLockScreen(!lockScreen)}
-          subtitle={lockScreen ? 'On: your next set, with Done and +30s. Tap to turn off.' : 'Off. Tap to log sets without unlocking.'} /> : null}
+        {alerts.state && alerts.state !== 'off' ? <Row left={icon('phone-portrait-outline')} title="Workout on the lock screen" onPress={() => setPhonePrefs({ lockScreenOff: phone.lockScreenOff ? undefined : true })}
+          subtitle={!phone.lockScreenOff ? 'On: your next set, with Done and +30s. Tap to turn off.' : 'Off. Tap to log sets without unlocking.'} /> : null}
         {name('Units')}
         <View style={{ flexDirection: 'row', gap: space.sm }}>
           <View style={{ flex: 1 }}><Segmented value={units.weight} onChange={(weight) => update((l) => withUnits(l, { ...units, weight }))} options={[{ id: 'kg', label: 'kg' }, { id: 'lb', label: 'lb' }]} /></View>
@@ -128,8 +134,10 @@ export default function Settings() {
       </View>
       <Head title="Reminders" />
       <View>
-        <Row left={icon('calendar-outline')} title="Training days" subtitle={v.profile.trainDays?.length ? `${v.profile.trainDays.map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d]).join(', ')} at ${v.profile.trainTime ?? '07:00'}` : 'Your training days in your own calendar'} right={chevron} onPress={() => router.push('/training')} />
-        <Row left={icon('scale-outline')} title="Weigh-ins" subtitle={{ daily: 'Daily', '3x': '3 times a week', weekly: 'Weekly', off: 'Off' }[every]} right={chevron} onPress={weighIns} last />
+        <Row left={icon('calendar-outline')} title="Training days" subtitle={v.profile.trainDays?.length && (!isNative || phone.train) ? `${v.profile.trainDays.map((d) => ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d]).join(', ')} at ${v.profile.trainTime ?? '07:00'}` : isNative ? 'Off. Pick your days to be reminded' : 'Your training days in your own calendar'} right={chevron} onPress={() => router.push('/training')} />
+        <Row left={icon('scale-outline')} title="Weigh-ins" subtitle={{ daily: 'Daily', '3x': '3 times a week', weekly: 'Weekly', off: 'Off' }[every] + (!isNative || every === 'off' ? '' : phone.weigh ? ', with a notification' : ' on Home. Tap to get a notification too')} right={chevron} onPress={weighIns} last={!isNative} />
+        {isNative ? <Row left={icon('help-circle-outline')} title="Still training?" onPress={() => setPhonePrefs({ stillOff: phone.stillOff ? undefined : true })} last
+          subtitle={phone.stillOff ? 'Off. Tap to be asked about a workout left open.' : 'On: asks after an hour with no change. Tap to turn off.'} /> : null}
       </View>
       <Head title="Your data" />
       <View>

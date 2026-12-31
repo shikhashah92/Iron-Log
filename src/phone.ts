@@ -6,14 +6,15 @@ import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
 import { applySetTaps, livePlan, type LivePlan, type SetTap } from './livePlan';
 import { viewOf } from './model';
 import { isNative } from './pwa';
+import { applyWeighTaps, reminders, stillTraining, type Reminder, type RemindPrefs, type WeighTap } from './reminders';
 import { useStore } from './store';
 import { followRest, setRestSink } from './timer';
 
-interface Pulled { rev: number; taps: SetTap[]; restEndsAt: number }
+interface Pulled { rev: number; taps: (SetTap | WeighTap)[]; restEndsAt: number }
 interface PhonePlugin {
   pull(): Promise<Pulled>;
   forget(o: { at: number }): Promise<void>;
-  live(o: { rev: number; plan?: LivePlan; restEndsAt: number; seen: boolean }): Promise<{ ok: boolean }>;
+  sync(o: { rev: number; plan?: LivePlan; restEndsAt: number; seen: boolean; reminders: Reminder[]; still?: { at: number; name: string } }): Promise<{ ok: boolean }>;
   addListener(name: 'acted', f: () => void): Promise<PluginListenerHandle>;
 }
 const Phone = registerPlugin<PhonePlugin>('Phone');
@@ -30,7 +31,7 @@ async function takeIn() {
   if (!store?.latest()) return; // no log yet (first run, or it wouldn't open): the taps wait
   const p = await Phone.pull();
   if (p.taps.length) {
-    store.update((l) => applySetTaps(l, p.taps));
+    store.update((l) => applyWeighTaps(applySetTaps(l, p.taps.filter((t) => t.kind === 'set')), p.taps.filter((t) => t.kind === 'weigh')));
     await store.saved();
     await Phone.forget({ at: p.taps[p.taps.length - 1].at });
   }
@@ -39,27 +40,32 @@ async function takeIn() {
   restEndsAt = p.restEndsAt;
   followRest(restEndsAt);
 }
-async function pushLive() {
+async function push() {
   for (let i = 0; i < 5; i++) {
     if (rev < 0) await takeIn();
     const log = store?.latest();
     if (!log || rev < 0) return;
-    const plan = lockScreenOn() ? livePlan(log) : null;
-    const { ok } = await Phone.live({ rev, ...(plan ? { plan } : {}), restEndsAt: plan ? restEndsAt : 0, seen: document.visibilityState === 'visible' });
+    const plan = prefs.lockScreenOff ? null : livePlan(log), still = stillTraining(log, prefs);
+    const { ok } = await Phone.sync({ rev, ...(plan ? { plan } : {}), restEndsAt: plan ? restEndsAt : 0, seen: document.visibilityState === 'visible',
+      reminders: reminders(log, prefs), ...(still ? { still } : {}) });
     if (ok) return;
     await takeIn(); // a button was tapped meanwhile
   }
 }
 
-const OFF = 'uplift.lockScreenOff';
+/** What's on, on this phone. Not in the log: another phone, or the website, has its own. */
+export interface PhonePrefs extends RemindPrefs { lockScreenOff?: true }
+const KEY = 'uplift.phone';
+let prefs: PhonePrefs = {};
+try { prefs = JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { /* the usual */ }
 const subs = new Set<() => void>();
-export const lockScreenOn = () => { try { return !localStorage.getItem(OFF); } catch { return true; } };
-export function setLockScreen(on: boolean) {
-  try { if (on) localStorage.removeItem(OFF); else localStorage.setItem(OFF, '1'); } catch { /* stays as it is */ }
+export function setPhonePrefs(patch: { [K in keyof PhonePrefs]: true | undefined }) {
+  prefs = { ...prefs, ...patch };
+  try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* until the app closes */ }
   subs.forEach((f) => f());
-  next(pushLive);
+  next(push);
 }
-export const useLockScreen = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, lockScreenOn);
+export const usePhonePrefs = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => prefs);
 
 /** Mounted once, at the root: keeps the phone and the log in step. */
 export function usePhone() {
@@ -67,7 +73,7 @@ export function usePhone() {
   useEffect(() => {
     if (!isNative) return;
     store = { latest, update, saved };
-    next(pushLive);
+    next(push);
   }, [log, latest, update, saved]);
   useEffect(() => {
     if (!isNative) return;
@@ -75,8 +81,8 @@ export function usePhone() {
     setRestSink((at) => {
       restEndsAt = at;
       const l = store?.latest();
-      if (!l || !lockScreenOn() || !viewOf(l).active) return false;
-      next(pushLive);
+      if (!l || prefs.lockScreenOff || !viewOf(l).active) return false;
+      next(push);
       return true;
     });
     const look = () => next(takeIn);

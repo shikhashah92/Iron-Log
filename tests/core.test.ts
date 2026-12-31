@@ -12,6 +12,7 @@ import { BUILT_IN, STARTERS } from '../src/exercises.ts';
 import { LATEST, RELEASES } from '../src/whatsNew.ts';
 import { newBundle } from '../src/pwa.ts';
 import { restPlan } from '../src/restPlan.ts';
+import { applyWeighTaps, reminders, stillTraining } from '../src/reminders.ts';
 import { applySetTaps, livePlan, type SetTap } from '../src/livePlan.ts';
 
 const bench = 'bench-press-bb', row = 'bb-bent-row';
@@ -1368,4 +1369,39 @@ test('Done taps from the notification go into the log exactly once', () => {
   const gone = { ...l, workouts: [] };
   assert.equal(applySetTaps(gone, taps), gone);
   assert.ok(!('tap' in finishWorkout(once, plan.workoutId, false).workout!), 'the mark goes when the workout is finished');
+});
+
+test('reminders: only what is still to do, one a day, and they run out by themselves', () => {
+  // 2026-09-01 is a Tuesday. Trains Mon / Wed / Fri at 18:00, weighs in 3 times a week.
+  const base = (every: 'daily' | '3x' | 'weekly' | 'off' = 'off') => { const l = newLog('Asha', 1); return putProfile(l, l.profiles[0].id, { trainDays: [0, 2, 4], trainTime: '18:00', weighEvery: every }); };
+  const when = (l: Log, on: object, now: number) => reminders(l, on, now).map((r) => `${new Date(r.at).toLocaleDateString('sv')} ${new Date(r.at).toTimeString().slice(0, 5)} ${r.title}${r.weigh ? ' +kg' : ''}`);
+  const now = at('2026-09-01', '12:00');
+  assert.deepEqual(when(base('3x'), {}, now), [], 'nothing until it is turned on');
+  assert.deepEqual(when(base(), { train: true }, now), ['02', '04', '07', '09', '11', '14'].map((d) => `2026-09-${d} 18:00 Training day`));
+  // Trained already that day (even if still going): no reminder that day, the rest stay.
+  assert.equal(when(startWorkout(base(), undefined, at('2026-09-02', '08:00')), { train: true }, at('2026-09-02', '09:00'))[0], '2026-09-04 18:00 Training day');
+  // Both due: one, at the training time, with the weight in it. Otherwise the weigh-in has its own morning.
+  const both = when(base('daily'), { train: true, weigh: true }, now);
+  assert.deepEqual(both.slice(0, 2), ['2026-09-02 18:00 Training day +kg', '2026-09-03 07:30 Weigh-in due +kg']);
+  assert.equal(new Set(both.map((x) => x.slice(0, 10))).size, both.length, 'never two on one day');
+  // Weekly and never answered: twice in two weeks, not every day.
+  assert.deepEqual(when(base('weekly'), { weigh: true }, now), ['2026-09-02 07:30 Weigh-in due +kg', '2026-09-09 07:30 Weigh-in due +kg']);
+  const weighed = putWeighIn(base('weekly'), { id: 'b1', date: '2026-09-01', weight: 80, at: now });
+  assert.equal(when(weighed, { weigh: true }, now)[0], '2026-09-08 07:30 Weigh-in due +kg');
+  const l = startWorkout(base(), undefined, now);
+  assert.equal(stillTraining(l, {})!.at, now + 3600_000);
+  assert.equal(stillTraining(l, { stillOff: true }), null);
+  assert.equal(stillTraining(base(), {}), null);
+});
+
+test('a weight typed in a reminder is one weigh-in for the right person, however often it is handed over', () => {
+  let l = newLog('Asha', 1);
+  const asha = l.profiles[0].id;
+  l = addProfile(l, 'Ben'); // Ben is using the app when Asha's answer comes in
+  const tap = { at: at(D1), kind: 'weigh' as const, profileId: asha, weight: 180 / 2.20462262 };
+  const next = applyWeighTaps(applyWeighTaps(l, [tap]), [tap]);
+  assert.deepEqual(next.weighIns, [{ id: `b_tap${tap.at}`, date: D1, weight: 81.65, at: tap.at, profileId: asha }]);
+  assert.equal(next.settings.currentProfileId, l.settings.currentProfileId);
+  assert.equal(parseBackup(serialize(next)).log.weighIns.length, 1);
+  assert.equal(applyWeighTaps(l, [{ ...tap, profileId: 'gone' }]), l);
 });

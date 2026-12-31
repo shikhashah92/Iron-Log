@@ -26,7 +26,12 @@ const TABS: { name: string; title: string; icon: Icon; on: Icon }[] = [
 
 const openLive = () => { if (!location.pathname.endsWith('/active')) router.push('/active'); };
 
-const openAt = (screen: string) => { if (screen === 'active') openLive(); };
+/** From a notification: the screen it's about. */
+const openAt = (screen: string) => {
+  if (screen === 'active') openLive();
+  else if (screen === 'home') router.dismissTo('/');
+  else if (screen === 'weigh-in' || screen === 'weigh-ins') router.push(`/${screen}`);
+};
 
 export default function TabsLayout() {
   const { c } = useTheme();

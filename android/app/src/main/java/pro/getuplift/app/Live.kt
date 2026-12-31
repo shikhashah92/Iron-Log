@@ -1,6 +1,5 @@
 package pro.getuplift.app
 
-import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -60,6 +59,7 @@ object Live {
             putInt(POS, Taps.prefs(c).getInt(POS, 0) + 1).putLong(TAPPED, now).putLong(REST, if (rest > 0) now + rest * 1000L else 0)
         }
         NotificationManagerCompat.from(c).cancel(ALERT)
+        Reminders.stillGoing(c)
         show(c)
         Taps.tell()
     }
@@ -94,13 +94,9 @@ object Live {
     /** Draw the notification from what's saved, and set the alarm to match. Also after a restart or an update. */
     fun show(c: Context): Unit = synchronized(Taps) {
         val plan = plan(c)
-        val alarm = c.getSystemService(AlarmManager::class.java)
-        val ring = Phone.broadcast(c, "restOver", "")
         val end = restEndsAt(c)
         val resting = plan != null && end > System.currentTimeMillis()
-        if (!resting) alarm.cancel(ring)
-        else if (Phone.exact(alarm)) alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ring)
-        else alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ring)
+        Phone.alarm(c, Phone.broadcast(c, "restOver", ""), if (resting) end else 0)
         if (plan == null) return NotificationManagerCompat.from(c).cancel(ONGOING)
         channels(c)
         val step = step(c, plan)

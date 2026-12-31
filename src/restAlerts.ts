@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { App } from '@capacitor/app';
 import { LocalNotifications as LN } from '@capacitor/local-notifications';
-import { choose, confirm } from './io';
+import { choose, confirm, notify } from './io';
 import { isNative } from './pwa';
 
 const CHANNEL = 'rest';
@@ -44,6 +44,12 @@ export type AlertState = 'on' | 'late' | 'off';
 export async function restAlertState(): Promise<AlertState> {
   if ((await LN.checkPermissions()).display !== 'granted') return 'off';
   return (await LN.checkExactNotificationSetting()).exact_alarm === 'granted' ? 'on' : 'late';
+}
+/** For reminders. False if Android says no (it only asks twice, ever), after saying where to change it. */
+export async function allowNotifications(): Promise<boolean> {
+  if ((await LN.requestPermissions()).display === 'granted') return true;
+  notify('Notifications are off for Uplift', 'Turn them on in Android’s settings, under Apps › Uplift › Notifications. Then try again.');
+  return false;
 }
 /** Android's two permissions, each explained first: notifications, then alarms on the second. */
 export async function turnOnRestAlerts(): Promise<AlertState> {
