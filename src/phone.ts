@@ -8,7 +8,7 @@ import { viewOf } from './model';
 import { isNative } from './pwa';
 import { applyWeighTaps, reminders, stillTraining, type Reminder, type RemindPrefs, type WeighTap } from './reminders';
 import { useStore } from './store';
-import { followRest, mirror, setRestSink } from './timer';
+import { followRest, handOver, setRestSink } from './timer';
 
 interface Pulled { rev: number; taps: (SetTap | WeighTap)[]; restEndsAt: number }
 interface PhonePlugin {
@@ -64,7 +64,7 @@ export function setPhonePrefs(patch: { [K in keyof PhonePrefs]: true | undefined
   prefs = { ...prefs, ...patch };
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch { /* until the app closes */ }
   subs.forEach((f) => f());
-  if ('lockScreenOff' in patch) mirror(); // a rest that's running: its alert moves to or from the notification
+  if ('lockScreenOff' in patch) handOver(); // a rest that's running: its alert moves to or from the notification
   next(push);
 }
 export const getPhonePrefs = () => prefs;

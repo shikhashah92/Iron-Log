@@ -1367,6 +1367,10 @@ test('Done taps from the notification go into the log exactly once', () => {
   const cut = (j: number) => putWorkout(l, delSetFrom(active(l), 0, j));
   assert.equal(done(applySetTaps(cut(0), taps.slice(0, 1))), 0);
   assert.equal(active(applySetTaps(cut(0), taps.slice(1, 2))).exercises[0].sets[0].done, undefined);
+  // Tapped in an older version, which didn't save the numbers: its place decides, and a place that's gone changes nothing.
+  const old = (j: number): SetTap[] => [{ ...taps[0], j, w: undefined, r: undefined }];
+  assert.equal(done(applySetTaps(l, old(0))), 1);
+  assert.equal(done(applySetTaps(l, old(9))), 0);
   // Exercises swapped round before the taps came in: they follow the exercise. A workout that's gone is left alone.
   l = putWorkout(l, addExercises(active(l), viewOf(l), [row]));
   assert.equal(applySetTaps(putWorkout(l, moveExercise(active(l), 0, 1)), taps).workouts.at(-1)!.exercises[1].sets.filter((s) => s.done !== false).length, 2);

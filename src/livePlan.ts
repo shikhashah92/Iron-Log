@@ -5,8 +5,8 @@ import { currentSet, fmtSet, getEx, isTimed, putWorkout, restsAfter, setTitle, t
 /** One set still to do. `can`: Done may log it as shown (a set with no numbers yet needs the app). `rest`: seconds after it. */
 export interface Step { i: number; j: number; exerciseId: string; w: number; r: number; title: string; text: string; can: boolean; rest: number }
 export interface LivePlan { workoutId: string; name: string; steps: Step[] }
-/** A Done tap, saved by the phone when it happened. `at` is unique and only ever goes up. `w`, `r`: the numbers it was shown with. */
-export interface SetTap { at: number; kind: 'set'; workoutId: string; exerciseId: string; i: number; j: number; w: number; r: number }
+/** A Done tap, saved by the phone when it happened. `at` is unique and only ever goes up. `w`, `r`: the numbers it was shown with (an older version didn't save them: then its place has to do). */
+export interface SetTap { at: number; kind: 'set'; workoutId: string; exerciseId: string; i: number; j: number; w?: number; r?: number }
 
 const say = (s: SetRow, ex: Exercise, u: WeightUnit) => (!isTimed(ex) && ex.metric !== 'secs' && ex.weightType !== 'bodyweight' && s.w
   ? `${wt(s.w, u)} ${u}${twoDb(ex) ? ' each' : ''} × ${s.r}` : fmtSet(s, ex, u).replace('×', ' × '));
@@ -38,9 +38,9 @@ export function applySetTaps(l: Log, taps: SetTap[]): Log {
     const w = l.workouts.find((x) => x.id === t.workoutId && x.active);
     if (!w || (w.tap ?? 0) >= t.at) continue;
     const i = w.exercises[t.i]?.exerciseId === t.exerciseId ? t.i : w.exercises.findIndex((e) => e.exerciseId === t.exerciseId);
-    const sets = w.exercises[i]?.sets ?? [], shown = (s?: SetRow) => s?.w === t.w && s.r === t.r;
+    const sets = w.exercises[i]?.sets ?? [], shown = (s?: SetRow) => !!s && s.w === t.w && s.r === t.r;
     // Already ticked in the app: leave it, never untick. Moved up or down: the open one with the same numbers.
-    const j = shown(sets[t.j]) ? (sets[t.j].done === false ? t.j : -1) : sets.findIndex((s) => s.done === false && shown(s));
+    const j = t.w === undefined || shown(sets[t.j]) ? (sets[t.j]?.done === false ? t.j : -1) : sets.findIndex((s) => s.done === false && shown(s));
     const next = j >= 0 ? toggleDone(w, i, j, getEx(viewOf(l), t.exerciseId).yoga === 'rounds').workout : w;
     l = putWorkout(l, { ...next, tap: t.at }, Math.max(w.updatedAt, t.at)); // changed when it was tapped, not when the app woke
   }

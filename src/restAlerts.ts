@@ -10,13 +10,20 @@ import { isNative } from './pwa';
 const ASKED = 'uplift.restAlertsAsked';
 interface Alert { at: number; title: string; body: string }
 /** android/app/.../Countdown.kt: alarms Android can't put off, which the notifications plugin doesn't offer. */
-const Countdown = registerPlugin<{ set(o: { alerts: Alert[] }): Promise<void> }>('Countdown');
+const Countdown = registerPlugin<{ set(o: { alerts: Alert[] }): Promise<{ sounds: boolean }>; seen(): Promise<void> }>('Countdown');
 let work: Promise<unknown> = Promise.resolve();
+/** Whether the phone says so when a step ends: never in a browser, nor with notifications off or alarms held back. */
+export let sounds = false;
 
 /** What will happen, and when: replaces whatever was set. An empty list clears it. In order: +15, +15, Skip must end with nothing set. */
 export function setRestAlerts(alerts: Alert[]) {
   if (!isNative) return;
-  work = work.then(() => Countdown.set({ alerts: alerts.filter((a) => a.at > Date.now()) })).catch((e) => console.warn('Rest alert', e));
+  work = work.then(async () => { sounds = (await Countdown.set({ alerts: alerts.filter((a) => a.at > Date.now()) })).sounds; }).catch((e) => console.warn('Rest alert', e));
+}
+
+/** Take down the one showing; any still to come stay. */
+export function seenRestAlert() {
+  if (isNative) work = work.then(() => Countdown.seen()).catch((e) => console.warn('Rest alert', e));
 }
 
 export type AlertState = 'on' | 'late' | 'off';

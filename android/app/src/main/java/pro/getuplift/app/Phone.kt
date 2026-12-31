@@ -103,11 +103,13 @@ object Phone {
     fun alarm(c: Context, ring: PendingIntent, at: Long, clock: Boolean = false) {
         val a = c.getSystemService(AlarmManager::class.java)
         if (at == 0L) a.cancel(ring)
-        else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || a.canScheduleExactAlarms()) {
+        else if (exact(c)) {
             if (clock) a.setAlarmClock(AlarmManager.AlarmClockInfo(at, open(c, "active")), ring)
             else a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
         } else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, ring)
     }
+
+    fun exact(c: Context) = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || c.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
     @SuppressLint("MissingPermission") // checked right here
     fun notify(c: Context, id: Int, n: Notification) {

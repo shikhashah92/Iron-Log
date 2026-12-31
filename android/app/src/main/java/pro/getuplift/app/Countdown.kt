@@ -2,6 +2,7 @@ package pro.getuplift.app
 
 import android.content.Context
 import androidx.core.app.NotificationManagerCompat
+import com.getcapacitor.JSObject
 import com.getcapacitor.Plugin
 import com.getcapacitor.PluginCall
 import com.getcapacitor.PluginMethod
@@ -13,7 +14,11 @@ import org.json.JSONObject
 @CapacitorPlugin(name = "Countdown")
 class CountdownPlugin : Plugin() {
     @PluginMethod
-    fun set(call: PluginCall) { Countdown.set(context, call.getArray("alerts")); call.resolve() }
+    fun set(call: PluginCall) { Countdown.set(context, call.getArray("alerts")); call.resolve(JSObject().put("sounds", Live.sounds(context))) }
+
+    /** Someone is looking: take down what's showing, but leave what's still to come. */
+    @PluginMethod
+    fun seen(call: PluginCall) { Countdown.seen(context); call.resolve() }
 }
 
 /**
@@ -30,6 +35,8 @@ object Countdown {
         NotificationManagerCompat.from(c).cancel(ID)
         schedule(c)
     }
+
+    fun seen(c: Context) = NotificationManagerCompat.from(c).cancel(ID)
 
     /** After a restart, which drops alarms: what's still to come. */
     fun resume(c: Context) = synchronized(Taps) {

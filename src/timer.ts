@@ -1,7 +1,6 @@
 // The rest timer between sets: one countdown shared by every screen.
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { offerRestAlerts, setRestAlerts } from './restAlerts';
-import { isNative } from './pwa';
+import { offerRestAlerts, seenRestAlert, setRestAlerts, sounds } from './restAlerts';
 import { restPlan } from './restPlan';
 
 let endsAt = 0; // 0: not running
@@ -14,13 +13,16 @@ let onEnd: (() => void) | null = null;
 /** Seconds left; 0 while showing "go"; null when hidden. Computed on each tick, so render never reads the clock. */
 let left: number | null = null;
 let handle: ReturnType<typeof setInterval> | null = null;
+let ran = false; // this page has counted something down
 const listeners = new Set<() => void>();
 
-/** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. Again when who sounds a rest changes. */
-export const mirror = () => {
+/** Tell the phone when each step ends (Android app), so it can say so while this page is asleep. */
+const mirror = () => {
   const own = sink?.(label === 'Rest' ? endsAt : 0) && label === 'Rest';
   setRestAlerts(own ? [] : restPlan(endsAt, label, queue));
 };
+/** Who sounds a rest has changed: hand over the one that's running. */
+export const handOver = () => { if (endsAt) mirror(); };
 /** The workout notification (src/phone.ts): it takes a rest's end, and says whether it will sound the alert itself. */
 let sink: ((endsAt: number) => boolean) | null = null;
 export const setRestSink = (f: typeof sink) => { sink = f; };
@@ -29,6 +31,7 @@ export function followRest(at: number) {
   const now = Date.now();
   if (at > now) {
     if (label !== 'Rest' || !endsAt) total = 0;
+    ran = true;
     endsAt = at; label = 'Rest'; queue = []; onEnd = null; doneAt = 0;
     total = Math.max(total, Math.ceil((at - now) / 1000));
     handle ??= setInterval(tick, 250);
@@ -36,17 +39,20 @@ export function followRest(at: number) {
   tick();
 }
 /** Take a finished rest's alert down only once someone is looking: this page can run on for a while behind a locked screen. */
-const seen = () => { if (!endsAt && document.visibilityState === 'visible') mirror(); };
+const seen = () => {
+  if (endsAt || document.visibilityState !== 'visible') return;
+  if (ran) mirror(); else seenRestAlert(); // just reopened: a countdown from before may still be going on the phone
+};
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', seen);
 
 function tick() {
   const now = Date.now();
-  // Android app: steps that ended while this page slept were announced on time, so carry on from there. In a browser nothing
-  // was, so the next step starts now.
+  // Steps that ended while this page slept: if the phone said so on time (Android app), carry on from there. If nobody
+  // heard it, the next step starts now.
   while (endsAt && now >= endsAt) {
     try { navigator.vibrate?.([120, 60, 120]); } catch { /* not supported */ }
     const next = queue.shift();
-    if (next) { endsAt = (isNative ? endsAt : now) + next.secs * 1000; label = next.label; total = next.secs; }
+    if (next) { endsAt = (sounds ? endsAt : now) + next.secs * 1000; label = next.label; total = next.secs; }
     else { endsAt = 0; doneAt = now; const f = onEnd; onEnd = null; f?.(); }
   }
   left = endsAt ? Math.ceil((endsAt - now) / 1000) : doneAt && now - doneAt < 4000 ? 0 : null;
@@ -61,6 +67,7 @@ export function startRest(secs: number) {
 export function startSteps(steps: { secs: number; label: string }[], done?: () => void) {
   const [first, ...more] = steps.filter((s) => s.secs > 0);
   if (!first) return;
+  ran = true;
   endsAt = Date.now() + first.secs * 1000;
   label = first.label;
   total = first.secs;

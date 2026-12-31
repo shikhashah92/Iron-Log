@@ -65,7 +65,7 @@ object Live {
         if (key != keyOf(plan, step) || !step.getBoolean("can") || now - Taps.prefs(c).getLong(TAPPED, 0) in 0 until DOUBLE_TAP) return show(c)
         val rest = step.getInt("rest")
         Taps.add(c, JSONObject().put("kind", "set").put("workoutId", plan.getString("workoutId"))
-            .put("exerciseId", step.getString("exerciseId")).put("i", step.getInt("i")).put("j", step.getInt("j")).put("w", step.get("w")).put("r", step.get("r"))) {
+            .put("exerciseId", step.getString("exerciseId")).put("i", step.getInt("i")).put("j", step.getInt("j")).put("w", step.opt("w")).put("r", step.opt("r"))) {
             putInt(POS, Taps.prefs(c).getInt(POS, 0) + 1).putLong(TAPPED, now).putLong(REST, if (rest > 0) now + rest * 1000L else 0)
         }
         NotificationManagerCompat.from(c).cancel(ALERT)
@@ -125,7 +125,7 @@ object Live {
         Phone.notify(c, ONGOING, n.build())
     }
 
-    private fun keyOf(plan: JSONObject, step: JSONObject) = "${plan.getString("workoutId")}/${step.getInt("i")}/${step.getInt("j")}/${step.get("w")}/${step.get("r")}"
+    private fun keyOf(plan: JSONObject, step: JSONObject) = "${plan.getString("workoutId")}/${step.getInt("i")}/${step.getInt("j")}/${step.opt("w")}/${step.opt("r")}" // opt: a plan saved by an older version has neither
 
     private fun buttons(c: Context, n: NotificationCompat.Builder, plan: JSONObject, step: JSONObject, more: Boolean) {
         if (step.getBoolean("can")) n.addAction(0, "Done", Phone.broadcast(c, "done", keyOf(plan, step)))
@@ -160,6 +160,13 @@ object Live {
     fun alert(c: Context): NotificationCompat.Builder {
         channels(c)
         return base(c, REST_CHANNEL).setAutoCancel(true).setCategory(NotificationCompat.CATEGORY_ALARM).setPriority(NotificationCompat.PRIORITY_HIGH)
+    }
+
+    /** Whether an alert will really be heard, and on time. */
+    fun sounds(c: Context): Boolean {
+        channels(c)
+        return NotificationManagerCompat.from(c).areNotificationsEnabled() && Phone.exact(c)
+            && c.getSystemService(NotificationManager::class.java).getNotificationChannel(REST_CHANNEL).importance != NotificationManager.IMPORTANCE_NONE
     }
 
     private fun base(c: Context, channel: String) = NotificationCompat.Builder(c, channel)
