@@ -187,13 +187,17 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
           const pick = await menu(ex.name, opts.map(([label, , destructive]) => ({ label, destructive })));
           if (pick !== null) await opts[pick][1]();
         }
+        // Mid-workout, holding an exercise's name opens the list to drag into a new order.
+        const reorder = live && workout.exercises.length > 1
+          ? () => { saveTyping(); router.push({ pathname: '/reorder', params: { workout: workout.id } }); }
+          : undefined;
         // Folded to one line once every set is ticked. What's still to do stays open.
         const allDone = finished(e);
         if (live && allDone && !opened.includes(i)) {
           const work = e.sets.filter((x) => x.kind !== 'W'), same = work.length > 1 && work.every((x) => x.w === work[0].w && x.r === work[0].r);
           return (
             <Pressable key={`${e.exerciseId}-${i}`} accessibilityRole="button" accessibilityLabel={`${ex.name}, done. Open`} onPress={() => setOpened([...opened, i])}
-              style={[st.line, { borderBottomColor: c.border }]}>
+              onLongPress={reorder} style={[st.line, st.hold, { borderBottomColor: c.border }]}>
               <View style={{ width: 36, alignItems: 'center' }}><Ionicons name="checkmark-circle" size={24} color={c.accent} /></View>
               <View style={{ flex: 1 }}>
                 <T numberOfLines={1} style={{ fontWeight: '700' }}>{ex.name}</T>
@@ -215,7 +219,8 @@ export function WorkoutEditor({ workout, live }: { workout: Workout; live: boole
             )}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
               <ExArt id={e.exerciseId} size={36} />
-              <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)} style={{ flex: 1, minHeight: 44, justifyContent: 'center' }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${ex.name}: form and history`} onPress={() => openExercise(e.exerciseId)}
+                onLongPress={reorder} style={[st.hold, { flex: 1, minHeight: 44, justifyContent: 'center' }]}>
                 <T v="title" numberOfLines={2}>{ex.name}</T>
               </Pressable>
               {live && allDone && ( // tapped open: fold it again after an edit
@@ -511,6 +516,8 @@ function SetInput({ value, hint, decimal, label, onCommit, fmt = num, unit }: {
 }
 
 const st = StyleSheet.create({
+  // Holding a name must not start the browser's text selection or callout.
+  hold: { userSelect: 'none', WebkitTouchCallout: 'none' } as object,
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingVertical: 3, paddingHorizontal: 2 },
   head: { fontSize: 11, letterSpacing: 0.3 },
   setCol: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
