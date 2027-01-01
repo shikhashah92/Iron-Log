@@ -6,6 +6,9 @@ export interface Change { kind: ChangeKind; icon: keyof typeof Ionicons.glyphMap
 export interface Release { date: string; title: string; changes: Change[] }
 
 export const RELEASES: Release[] = [
+  { date: '2027-01-01', title: 'Hold to reorder', changes: [
+    { kind: 'better', icon: 'reorder-three-outline', title: 'Hold a name to reorder', text: 'During a workout, press and hold an exercise’s name to see them all and drag them into a new order.' },
+  ] },
   { date: '2026-12-30', title: 'A simpler workout screen', changes: [
     { kind: 'better', icon: 'list-outline', title: 'Your whole workout, open', text: 'Exercises still to come are open again. Finished ones still fold away.' },
     { kind: 'better', icon: 'checkmark-done-outline', title: 'Tick sets in the list', text: 'The Log set panel at the bottom is gone. The rest timer still shows there, and Finish is at the end of your workout.' },
